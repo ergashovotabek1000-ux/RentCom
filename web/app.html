@@ -312,7 +312,7 @@ async function tabHome() {
   if (S.tab !== 'home' || S.stack.length || !$('#kp')) return;
   const s = st.value, saved = s?.raw_bytes ? Math.round(100 - (s.comp_bytes / s.raw_bytes) * 100) : 0;
   const nOrd = od.value?.orders?.length, nKeys = ks.value?.keys?.filter((k) => !k.revoked).length;
-  $('#kp').innerHTML = `<div class="k"><b>${s ? s.total : '—'}</b><span>Suhbatlar</span></div><div class="k"><b class="g">${s ? '−' + saved + '%' : '—'}</b><span>Joy tejaldi${s ? ` · ${kb(s.comp_bytes)}` : ''}</span></div><div class="k"><b>${nOrd ?? '—'}</b><span>Buyurtmalar</span></div><div class="k"><b>${nKeys ?? '—'}</b><span>API kalitlar</span></div>`;
+  $('#kp').innerHTML = `<div class="k"><b>${s ? s.total : '—'}</b><span>Suhbatlar</span></div><div class="k"><b class="g">${s ? (saved > 0 ? '−' + saved + '%' : '0%') : '—'}</b><span>Joy tejaldi${s ? ` · ${kb(s.comp_bytes)}` : ''}</span></div><div class="k"><b>${nOrd ?? '—'}</b><span>Buyurtmalar</span></div><div class="k"><b>${nKeys ?? '—'}</b><span>API kalitlar</span></div>`;
   if (s) $('#v-conv').textContent = s.total; if (nOrd != null) $('#v-ord').textContent = nOrd; if (nKeys != null) $('#v-keys').textContent = nKeys;
 }
 
@@ -321,7 +321,7 @@ async function pageConvs() {
   let s; try { s = await api('/stats/' + S.slug, { headers: authH(S.slug) }); } catch (e) { $('#cl').textContent = e.message; return; }
   const convs = (s.conversations || []).map((c) => ({ ...c, messages: (c.messages || []).filter((m) => m && m.content) }));
   const saved = s.raw_bytes ? Math.round(100 - (s.comp_bytes / s.raw_bytes) * 100) : 0;
-  $('#cl').outerHTML = `<div class="kp" style="margin-top:0"><div class="k"><b>${kb(s.raw_bytes)}</b><span>Xom hajm (JSON)</span></div><div class="k"><b class="g">${kb(s.comp_bytes)}</b><span>Bazada (bayt), −${saved}%</span></div></div>
+  $('#cl').outerHTML = `<div class="kp" style="margin-top:0"><div class="k"><b>${kb(s.raw_bytes)}</b><span>Xom hajm (JSON)</span></div><div class="k"><b class="g">${kb(s.comp_bytes)}</b><span>Bazada (bayt)${saved > 0 ? ', −' + saved + '%' : ''}</span></div></div>
     <div class="info">Har bir suhbat saqlashdan oldin brotli, zstd va gzip bilan siqiladi; eng kichigi bayt (bytea) ko'rinishida yoziladi.</div>
     <div class="gh">Oxirgi ${convs.length} ta</div>
     ${convs.length ? `<div class="grp">${convs.map((c, i) => row({ ic: c.channel === 'telegram' ? '✈️' : c.channel === 'sayt' ? '🌐' : '🤖', c: c.channel === 'telegram' ? 'c-blue' : 'c-teal', t: `${h(c.channel)} · ${c.messages.length} xabar`, s: `${new Date(c.created_at).toLocaleString('ru-RU')} · ${kb(c.raw_bytes)} → ${kb(c.comp_bytes)} ${h(c.algo)}${c.broken ? ' · ochilmadi' : ''}`, attrs: `data-c="${i}"` })).join('')}</div>` : `<div class="empty">Hali suhbat yo'q. Botni sinab ko'ring.</div>`}`;

@@ -306,7 +306,7 @@ function pageCreate() {
   defaultsForType();
   const slugify = (s) => s.toLowerCase().replace(/[ʻʼ'‘’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
   const render = () => {
-    const S = (n, t) => `<span class="${st.step === n ? 'on' : st.step > n ? 'done' : ''}" ${st.step === n ? 'aria-current="step"' : ''}>${st.step > n ? '✓' : n}. ${t}</span>`;
+    const S = (n, t) => `<span class="${st.step === n ? 'on' : st.step > n ? 'done' : ''}" ${st.step === n ? 'aria-current="step"' : ''}>${st.step > n ? '✓' : n + '.'} ${t}</span>`;
     let body = '';
     if (st.step === 1) body = `<h2>Biznesingiz haqida</h2><p class="muted">Shablon va bot sozlamalari biznes turiga qarab tayyorlanadi.</p><label for="nm">Biznes nomi</label><input type="text" id="nm" maxlength="80" value="${h(st.name)}" placeholder="Masalan: Sharq taomlari">
       <label>Biznes turi</label><div class="opts" role="radiogroup" aria-label="Biznes turi">${Object.entries(TYPES).map(([k, v]) => `<div class="opt ${st.type === k ? 'on' : ''}" role="radio" tabindex="0" aria-checked="${st.type === k}" data-type="${k}"><div style="font-size:28px">${v.emoji}</div><div class="t">${v.label}</div><small>Shrift: ${v.theme.font} · <span style="color:${v.theme.primary}" aria-hidden="true">●</span> rang</small></div>`).join('')}</div>`;
