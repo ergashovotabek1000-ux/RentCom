@@ -1,0 +1,18 @@
+# Maxfiy sozlamalar (kalit va tokenlar) repoga tushmasin
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/.temp/
+
+# Vercel va Supabase CLI ichki fayllari
+.vercel/
+.supabase/
+
+# Node va tizim fayllari
+node_modules/
+.DS_Store
+*.log
+
+# Claude Code shaxsiy sozlamalari
+.claude/settings.local.json
