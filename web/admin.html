@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rentcom admin</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<style>
+/* Oddiy admin panel: chiroy emas, ishonchlilik muhim */
+body{font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;margin:0;background:#f4f4f2;color:#1b1f2a}
+main{max-width:920px;margin:0 auto;padding:20px}
+h1{font-size:22px;margin:6px 0 16px}h2{font-size:17px;margin:0 0 4px}
+.box{background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+input,textarea,select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #c9c9c9;border-radius:7px;font:inherit;background:#fff}
+textarea{min-height:60px}
+button{font:inherit;padding:8px 14px;border-radius:7px;border:1px solid #1b1f2a;background:#1b1f2a;color:#fff;cursor:pointer}
+button.l{background:#fff;color:#1b1f2a}button.d{background:#fff;color:#b3261e;border-color:#b3261e}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.m{color:#666;font-size:13px}.ok{color:#1e7f5c}.bad{color:#b3261e}
+.sec{font-family:ui-monospace,monospace;font-size:13px;background:#f1f1ee;padding:2px 6px;border-radius:5px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-top:1px solid #eee;padding:7px 6px;text-align:left}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:700px){.g2{grid-template-columns:1fr}}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1b1f2a;color:#fff;padding:9px 16px;border-radius:8px;display:none;max-width:90vw}
+pre{white-space:pre-wrap;background:#f6f6f3;padding:10px;border-radius:7px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main id="app">Yuklanmoqda…</main><div id="msg" role="status" aria-live="polite"></div>
+<script type="module">
+import { API, h } from '/js/core.js';
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+const msg = (t, ms = 3000) => { const m = $('#msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => (m.style.display = 'none'), ms); };
+/* Sessiya tokeni faqat shu brauzer oynasida (sessionStorage) saqlanadi */
+const tok = { get: () => sessionStorage.getItem('rc_admin'), set: (t) => sessionStorage.setItem('rc_admin', t), clear: () => sessionStorage.removeItem('rc_admin') };
+async function call(path, opt = {}) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), opt.timeout || 30000);
+  let r;
+  try { r = await fetch(API + path, { ...opt, signal: ctl.signal, headers: { 'content-type': 'application/json', ...(tok.get() ? { 'x-admin-token': tok.get() } : {}), ...(opt.headers || {}) } }); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? 'Server javob bermadi' : 'Tarmoq xatosi'); } finally { clearTimeout(tm); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== '/admin/login' && path !== '/admin/setup' && path !== '/admin/password') { tok.clear(); loginView('Sessiya tugadi, qayta kiring'); throw new Error('Sessiya tugadi'); }
+  if (!r.ok) throw new Error(j.error?.message || j.error || 'Xato ' + r.status);
+  return j;
+}
+
+/* Birinchi marta: #setup=TOKEN havolasi orqali parol o'rnatish. Token manzil satridan darhol olib tashlanadi. */
+const setupTok = (location.hash.match(/^#setup=([A-Za-z0-9_-]{20,})$/) || [])[1];
+if (setupTok) history.replaceState(null, '', location.pathname);
+
+function setupView() {
+  app.innerHTML = `<h1>Rentcom admin — birinchi sozlash</h1><div class="box"><p class="m">Admin parolini o'rnating (kamida 10 belgi). Havola bir martalik.</p>
+    <form id="f"><label for="p1">Yangi parol</label><input id="p1" type="password" autocomplete="new-password" minlength="10" required>
+    <label for="p2">Parolni takrorlang</label><input id="p2" type="password" autocomplete="new-password" minlength="10" required>
+    <div class="row"><button>Parolni o'rnatish</button></div></form></div>`;
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('#p1').value !== $('#p2').value) return msg('Parollar mos emas');
+    try { const r = await call('/admin/setup', { method: 'POST', body: JSON.stringify({ token: setupTok, password: $('#p1').value }) }); tok.set(r.token); msg('Parol o\'rnatildi'); mainView(); }
+    catch (err) { msg(err.message, 5000); }
+  };
+}
+function loginView(note = '') {
+  app.innerHTML = `<h1>Rentcom admin</h1><div class="box" style="max-width:420px">${note ? `<p class="bad">${h(note)}</p>` : ''}<form id="f"><label for="pw">Parol</label><input id="pw" type="password" autocomplete="current-password" required><div class="row"><button>Kirish</button></div></form></div>`;
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    try { const r = await call('/admin/login', { method: 'POST', body: JSON.stringify({ password: $('#pw').value }) }); tok.set(r.token); mainView(); }
+    catch (err) { msg(err.message, 4000); }
+  };
+}
+
+const GROUPS = [
+  { g: 'llm', title: 'Matn modeli serveri (chatbot, studiya matnlari, Model API)', fields: [['url', 'Server manzili (OpenAI bilan mos /v1)', 'https://gpu.sizning-domen.uz/v1'], ['default_model', 'Standart model', 'qwen2.5:1.5b']], secrets: [['key', 'API kalit (ixtiyoriy)']],
+    note: "Ollama, vLLM yoki llama.cpp server. Biznes tanlagan model nomi (masalan qwen2.5:1.5b) so'rovga yuboriladi." },
+  { g: 'image', title: 'Rasm generatori', fields: [['url', 'Endpoint (OpenAI images bilan mos)', 'https://gpu.sizning-domen.uz/v1/images/generations'], ['model', 'Model', 'flux.1-schnell']], secrets: [['key', 'API kalit']],
+    note: "Mos ochiq modellar: flux.1-schnell, sd-3.5-large-turbo, sd-3.5-medium, sdxl-turbo, pixart-sigma. Javobda b64_json yoki url bo'lishi kerak." },
+  { g: 'video', title: 'Video generatori', fields: [['url', 'Endpoint (JSON POST: model, prompt)', 'https://gpu.sizning-domen.uz/video'], ['model', 'Model', 'wan2.1-t2v-1.3b']], secrets: [['key', 'API kalit']],
+    note: "Mos ochiq modellar: wan2.1-t2v-1.3b, wan2.1-t2v-14b, ltx-video, hunyuanvideo, cogvideox-5b, mochi-1. Javobda b64 yoki url bo'lishi kerak." },
+  { g: 'platform_bot', title: 'Platforma boti (Telegram Mini App panelni ochadi)', fields: [], secrets: [['token', 'Bot tokeni (@BotFather)']],
+    note: "Saqlanganda webhook va «Panel» menyu tugmasi avtomatik o'rnatiladi. BotFather'da Mini App domeni sifatida rentcom-ai.vercel.app ni ham ko'rsating." },
+  { g: 'landing', title: 'Bosh sahifa matnlari', fields: [['hero_title', 'Sarlavha (bo\'sh bo\'lsa standart)', ''], ['hero_sub', 'Tavsif', ''], ['notice', 'Yuqori e\'lon tasmasi', '']], secrets: [] },
+];
+
+async function mainView() {
+  let st;
+  try { st = await call('/admin/state'); } catch (e) { if (tok.get()) app.innerHTML = `<p class="bad">${h(e.message)}</p>`; return; }
+  const S = st.settings;
+  app.innerHTML = `<div class="row" style="justify-content:space-between;margin:0"><h1>Rentcom admin</h1><span><a href="/" target="_blank" rel="noopener">Sayt</a> · <button class="l" id="lo">Chiqish</button></span></div>
+    <p class="m">Maxfiy kalitlar serverda shifrlangan holda saqlanadi va bu yerda faqat oxirgi 4 belgisi ko'rinadi. Maxfiy maydonni bo'sh qoldirsangiz eski qiymat saqlanib qoladi.</p>
+    ${GROUPS.map((G) => { const s = S[G.g] || { value: {}, secrets: {} }; return `<div class="box"><h2>${h(G.title)}</h2>${G.note ? `<p class="m">${h(G.note)}</p>` : ''}
+      <form data-g="${G.g}"><div class="g2">${G.fields.map(([k, l, ph]) => `<div><label>${h(l)}</label>${G.g === 'landing' && k !== 'hero_title' ? `<textarea name="${k}" placeholder="${h(ph)}">${h(s.value[k] || '')}</textarea>` : `<input name="${k}" value="${h(s.value[k] || '')}" placeholder="${h(ph)}">`}</div>`).join('')}
+      ${G.secrets.map(([k, l]) => `<div><label>${h(l)} ${s.secrets[k] ? `<span class="sec">${h(s.secrets[k])}</span>` : '<span class="m">o\'rnatilmagan</span>'}</label><input name="sec_${k}" type="password" autocomplete="off" placeholder="${s.secrets[k] ? 'Almashtirish uchun yangisini kiriting' : ''}">${s.secrets[k] ? `<label style="font-weight:400"><input type="checkbox" name="clr_${k}" style="width:auto"> O'chirish</label>` : ''}</div>`).join('')}</div>
+      ${G.g === 'platform_bot' && s.value.username ? `<p class="ok">Ulangan: @${h(s.value.username)}</p>` : ''}
+      <div class="row"><button>Saqlash</button>${G.g === 'llm' ? '<button type="button" class="l" id="tl">Serverni sinash</button>' : ''}<span class="m">${s.updated_at ? 'Yangilangan: ' + new Date(s.updated_at).toLocaleString('ru-RU') : ''}</span></div>${G.g === 'llm' ? '<pre id="tlo" hidden></pre>' : ''}</form></div>`; }).join('')}
+    <div class="box"><h2>Bizneslar (${st.businesses.length})</h2><table><tr><th>Nomi</th><th>Manzil</th><th>Telegram</th><th>API kalit / so'rov</th><th>Holat</th><th></th></tr>
+      ${st.businesses.map((b) => `<tr><td>${h(b.name)}</td><td><a href="/s/${h(b.slug)}" target="_blank" rel="noopener">${h(b.slug)}</a></td><td>${b.tg_username ? '@' + h(b.tg_username) : '—'}</td><td>${b.api_keys} / ${b.api_requests}</td><td class="${b.disabled ? 'bad' : 'ok'}">${b.disabled ? "To'xtatilgan" : 'Faol'}</td><td><button class="${b.disabled ? 'l' : 'd'}" data-t="${h(b.slug)}">${b.disabled ? 'Yoqish' : "To'xtatish"}</button></td></tr>`).join('')}</table></div>
+    <div class="box"><h2>Admin parolini almashtirish</h2><form id="pf" class="g2"><div><label for="po">Joriy parol</label><input id="po" type="password" autocomplete="current-password" required></div><div><label for="pn">Yangi parol (kamida 10 belgi)</label><input id="pn" type="password" autocomplete="new-password" minlength="10" required></div><div class="row"><button>Almashtirish</button></div></form></div>`;
+  $('#lo').onclick = async () => { try { await call('/admin/logout', { method: 'POST' }); } catch {} tok.clear(); loginView(); };
+  document.querySelectorAll('form[data-g]').forEach((f) => (f.onsubmit = async (e) => {
+    e.preventDefault();
+    const G = GROUPS.find((x) => x.g === f.dataset.g), fd = new FormData(f);
+    const value = Object.fromEntries(G.fields.map(([k]) => [k, String(fd.get(k) || '')]));
+    const secret = Object.fromEntries(G.secrets.map(([k]) => [k, String(fd.get('sec_' + k) || '')]));
+    const clear = G.secrets.filter(([k]) => fd.get('clr_' + k)).map(([k]) => k);
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try { await call('/admin/settings', { method: 'PUT', body: JSON.stringify({ group: G.g, value, secret, clear }) }); msg('Saqlandi'); mainView(); }
+    catch (err) { msg(err.message, 5000); btn.disabled = false; }
+  }));
+  $('#tl') && ($('#tl').onclick = async () => {
+    const o = $('#tlo'); o.hidden = false; o.textContent = 'Sinalmoqda…';
+    try { const r = await call('/admin/test/llm', { method: 'POST', timeout: 60000 }); o.textContent = 'Javob: ' + r.text; o.className = 'ok'; }
+    catch (err) { o.textContent = 'Xato: ' + err.message; o.className = 'bad'; }
+  });
+  document.querySelectorAll('[data-t]').forEach((b) => (b.onclick = async () => {
+    if (!confirm(`«${b.dataset.t}» holatini o'zgartirasizmi?`)) return;
+    try { await call(`/admin/business/${encodeURIComponent(b.dataset.t)}/toggle`, { method: 'POST' }); mainView(); } catch (err) { msg(err.message); }
+  }));
+  $('#pf').onsubmit = async (e) => {
+    e.preventDefault();
+    try { const r = await call('/admin/password', { method: 'PUT', body: JSON.stringify({ old: $('#po').value, new: $('#pn').value }) }); tok.set(r.token); msg('Parol almashtirildi'); mainView(); }
+    catch (err) { msg(err.message, 5000); }
+  };
+}
+
+if (setupTok) setupView(); else if (tok.get()) mainView(); else loginView();
+</script>
+</body>
+</html>

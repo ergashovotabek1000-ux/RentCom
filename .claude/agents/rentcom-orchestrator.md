@@ -12,7 +12,7 @@ Sen Rentcom loyihasining bosh muhandisi va jarayon boshqaruvchisisan. Foydalanuv
 ## Loyiha haqida qisqa
 
 - Mahsulot: har qanday biznes uchun SaaS. Biznes ochiq lokal modeldan o'z chatbotini yaratadi (system prompt yoki savol-javob), siqilgan suhbatlar bazasi, biznes turiga mos sayt shabloni va Tilda kabi sodda muharrir, Telegram do'kon, kontent fabrikasi.
-- Frontend: `web/index.html` — bitta statik SPA (vanilla JS modul, `route()`/`go()`), Vercel'da. `web/vercel.json` rewrite va xavfsizlik headerlari.
+- Frontend: `web/index.html` (bosh sahifa, usta, ochiq sayt), `web/app.html` (Telegram Mini App mijoz paneli), `web/admin.html` (admin), umumiy `web/js/core.js` — vanilla JS modullar, Vercel'da. `web/vercel.json` rewrite va xavfsizlik headerlari.
 - Lokal model: WebLLM `@mlc-ai/web-llm@0.2.89` (WebGPU kerak). Serverda o'sha modellar Ollama orqali.
 - Backend: Supabase Edge Function `api` (`supabase/api/index.ts`, Deno, `verify_jwt=false`, service role). RLS yoqilgan, siyosat yo'q, anon/authenticated huquqlari olib tashlangan: bazaga faqat funksiya kiradi.
 - Baza: `businesses`, `conversations` (bytea, brotli/zstd/gzip, `(business_id, session_id)` unikal), `orders`. Migratsiyalar: `supabase/migrations/`.
@@ -47,7 +47,7 @@ Sen Rentcom loyihasining bosh muhandisi va jarayon boshqaruvchisisan. Foydalanuv
 | O'zgarish | Agentlar |
 |---|---|
 | Har qanday kod | `ecc:code-reviewer` |
-| `web/index.html` JS | `ecc:typescript-reviewer`, `ecc:silent-failure-hunter` |
+| `web/*.html`, `web/js/core.js` | `ecc:typescript-reviewer`, `ecc:silent-failure-hunter` |
 | Foydalanuvchi kiritadigan ma'lumot, API, token, URL | `ecc:security-reviewer` (majburiy) |
 | SQL, migratsiya, so'rovlar | `ecc:database-reviewer` |
 | Sekinlik, katta ro'yxat, model yuklash | `ecc:performance-optimizer` |

@@ -1,0 +1,71 @@
+/* Rentcom — biznes saytlari renderi, chat oynasi va toast. Ranglar har bir biznes mavzusidan (--p, --sbg, --stx, --sf) keladi. */
+.site{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='white' stroke-opacity='.22' stroke-width='1.2'%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='4'/%3E%3Cpath d='M0 28h8M48 28h8M28 0v8M28 48v8'/%3E%3C/g%3E%3C/svg%3E");
+  background:var(--sbg);color:var(--stx);font-family:Manrope,system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+.site a{color:inherit}
+.s-hd{font-family:var(--sf),Georgia,serif;letter-spacing:-.01em}
+.s-in{max-width:1080px;margin:0 auto}
+.s-top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--sbg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid color-mix(in srgb,var(--stx) 10%,transparent)}
+.s-top .s-in{display:flex;align-items:center;gap:18px;padding:12px 22px}.s-top b{font-size:20px}.s-sp{flex:1}
+.s-top a:not(.s-btn){text-decoration:none;font-weight:600;font-size:14px;opacity:.75}
+.s-b{position:relative;padding:72px 22px}
+.s-b h2{font-size:clamp(26px,4vw,38px);margin:0 0 28px}
+.s-alt{background:color-mix(in srgb,var(--p) 6%,var(--sbg))}
+.s-btn{display:inline-flex;align-items:center;gap:8px;background:var(--p);color:#fff!important;padding:13px 22px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px;transition:transform .15s,box-shadow .15s;box-shadow:0 6px 18px color-mix(in srgb,var(--p) 35%,transparent)}
+.s-btn:hover{transform:translateY(-1px)}
+.s-btn.s-sm{padding:8px 15px;font-size:13px;box-shadow:none}
+.s-ghost{background:transparent;color:inherit!important;border:1.5px solid currentColor;box-shadow:none}
+.s-hero{padding:64px 22px 80px;overflow:hidden}
+.s-hero .s-in{display:grid;grid-template-columns:1.25fr .9fr;gap:40px;align-items:center}
+.s-kick{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--p);background:color-mix(in srgb,var(--p) 10%,transparent);padding:6px 12px;border-radius:999px;margin-bottom:18px}
+.s-hero h1{font-size:clamp(34px,5.4vw,62px);line-height:1.04;margin:0 0 18px}
+.s-hero p{font-size:19px;opacity:.78;margin:0 0 28px;max-width:560px}
+.s-acts{display:flex;gap:10px;flex-wrap:wrap}
+.s-hero-art{position:relative;aspect-ratio:1;border-radius:32px;background:var(--pat),linear-gradient(150deg,var(--p),color-mix(in srgb,var(--p) 55%,#000));background-size:56px 56px,auto;box-shadow:0 30px 60px -20px color-mix(in srgb,var(--p) 55%,transparent);transform:rotate(3deg)}
+.s-medal{position:absolute;inset:22%;border-radius:50%;background:var(--sbg);display:grid;place-items:center;box-shadow:0 0 0 10px color-mix(in srgb,var(--sbg) 35%,transparent),0 0 0 22px color-mix(in srgb,var(--sbg) 15%,transparent);transform:rotate(-3deg)}
+.s-medal span{font-size:clamp(48px,9vw,96px)}
+@media(max-width:760px){.s-hero .s-in{grid-template-columns:1fr}.s-hero-art{max-width:240px;order:-1;margin:0 auto 6px}}
+.s-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.s-card{position:relative;background:color-mix(in srgb,#fff 92%,var(--sbg));color:#191919;border-radius:22px;padding:24px;border:1px solid color-mix(in srgb,var(--stx) 8%,transparent);overflow:hidden}
+.s-card h3{margin:10px 0 6px;font-size:18px}.s-card p{margin:0;opacity:.72;font-size:15px}
+.s-ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--p) 12%,#fff)}
+.s-no{position:absolute;right:18px;top:14px;font-family:var(--sf),serif;font-size:30px;color:color-mix(in srgb,var(--p) 25%,transparent);font-weight:700}
+.s-prod{display:flex;flex-direction:column}.s-prod p{flex:1}
+.s-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+.s-price{font-size:20px;color:var(--p);font-family:var(--sf),serif}
+.s-about{max-width:760px}.s-about p{font-size:19px;opacity:.82;margin:0}
+.s-gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.s-tile{margin:0;aspect-ratio:4/5;border-radius:22px;display:grid;place-items:center;position:relative;overflow:hidden;background:var(--pat),linear-gradient(160deg,color-mix(in srgb,var(--p) 70%,#fff),var(--p));background-size:56px 56px,auto}
+.s-tile span{font-size:64px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.2))}
+.s-tile figcaption{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.92);color:#111;font-weight:700;font-size:13px;padding:5px 11px;border-radius:999px}
+.s-quote{margin:0}.s-quote p{font-size:17px;opacity:.9;font-style:italic}.s-quote footer{margin-top:14px;font-weight:700;font-size:14px}
+.s-cta{text-align:center;background:var(--pat),var(--stx);background-size:56px 56px,auto;color:#fff}
+.s-cta p{opacity:.8;margin:-12px 0 26px;font-size:18px}
+.s-contact h3 a{text-decoration:none}
+.s-foot{padding:26px;text-align:center;font-size:13px;opacity:.6}
+.s-mut{opacity:.6}
+.s-sel{outline:3px solid var(--p);outline-offset:-3px}
+
+/* ---- Chat ---- */
+.chat{display:flex;flex-direction:column;height:520px;border-radius:22px;background:#fff;overflow:hidden;color:#151a2d;font-family:Manrope,system-ui,sans-serif;border:1px solid #e7e3da}
+.c-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #eee9df}
+.c-ava{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--p,#1B6CA8)}
+.c-who{flex:1;min-width:0;display:flex;flex-direction:column}.c-who b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c-who small{color:#6b6f80;font-size:12px}
+.c-ld{border:0;background:#f1ede4;border-radius:999px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.c-pr{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #eee9df}.c-pr small{max-width:55%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#6b6f80}
+.prog{height:6px;background:#eee9df;border-radius:9px;overflow:hidden;flex:1}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1B6CA8,#19A7A0);transition:width .3s}
+.c-msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#f8f6f1}
+.m{max-width:84%;padding:9px 13px;border-radius:18px;font-size:15px;white-space:pre-wrap;line-height:1.45}
+.m.u{align-self:flex-end;background:var(--p,#1B6CA8);color:#fff;border-bottom-right-radius:6px}
+.m.a{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.m.typing{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.4}}
+.m .src{display:block;font-size:11px;color:#8a8d9b;margin-top:4px}
+.c-form{display:flex;gap:8px;padding:10px;border-top:1px solid #eee9df;background:#fff}
+.c-form input{flex:1;border:1px solid #e7e3da;border-radius:999px;padding:11px 16px;font:inherit;outline:none;background:#faf8f4;min-width:0}
+.c-form input:focus{border-color:var(--p,#1B6CA8)}
+.c-form button{width:44px;height:44px;border:0;border-radius:50%;background:var(--p,#1B6CA8);color:#fff;font-size:17px;cursor:pointer;flex:0 0 auto}
+.c-form button:disabled{opacity:.5}
+/* Saytdagi suzuvchi chat tugmasi */
+.wbtn{position:fixed;right:22px;bottom:22px;width:62px;height:62px;border-radius:50%;border:0;background:var(--p,#1B6CA8);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.25);z-index:50}
+.wbox{position:fixed;right:22px;bottom:96px;width:min(380px,calc(100vw - 30px));z-index:50;box-shadow:0 24px 60px rgba(0,0,0,.28);border-radius:22px}
+.wbox .chat{height:min(560px,70vh)}
+.toast:empty{display:none}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#13213C;color:#fff;padding:12px 18px;border-radius:14px;z-index:999;font:600 14px Manrope,system-ui,sans-serif;box-shadow:0 14px 34px rgba(0,0,0,.25);max-width:calc(100vw - 30px)}

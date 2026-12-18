@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rentcom panel</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F2EDE3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%23F2A93B'%3E%3Crect x='8' y='8' width='24' height='24' rx='3'/%3E%3Crect x='8' y='8' width='24' height='24' rx='3' transform='rotate(45 20 20)'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='6' fill='%2313213C'/%3E%3C/svg%3E">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css">
+<style>
+/* Telegram Mini App mijoz paneli.
+   Ranglar Telegram mavzusidan (--tg-theme-*) olinadi; oddiy brauzerda Rentcom ranglari ishlatiladi. */
+:root{
+  --bg:var(--tg-theme-secondary-bg-color,#F2EDE3);--card:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#FFFFFF));
+  --txt:var(--tg-theme-text-color,#13213C);--hint:var(--tg-theme-hint-color,#7A7F8F);--sub:var(--tg-theme-subtitle-text-color,var(--hint));
+  --link:var(--tg-theme-link-color,#1B6CA8);--btn:var(--tg-theme-button-color,#1B6CA8);--btnt:var(--tg-theme-button-text-color,#FFFFFF);
+  --sep:var(--tg-theme-section-separator-color,rgba(19,33,60,.09));--head:var(--tg-theme-section-header-text-color,#6A6F82);
+  --danger:var(--tg-theme-destructive-text-color,#C8553D);--accent:var(--tg-theme-accent-text-color,var(--link));
+  --saff:#F2A93B;--teal:#19A7A0;--ink:#13213C;--ok:#1E7F5C;
+  --disp:'Unbounded',system-ui,sans-serif;--body:'Manrope',system-ui,-apple-system,sans-serif;
+  --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1.2'%3E%3Crect x='14' y='14' width='20' height='20'/%3E%3Crect x='14' y='14' width='20' height='20' transform='rotate(45 24 24)'/%3E%3Ccircle cx='24' cy='24' r='4'/%3E%3C/g%3E%3C/svg%3E");
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body{min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--btn);outline-offset:2px}
+.shell{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.tgapp .shell{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+/* Yuqori panel faqat oddiy brauzerda ko'rinadi (Telegram'da sarlavha va «Orqaga» tugmasi Telegram'niki) */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:54px;padding:0 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px)}
+body.tgapp .top{display:none}
+.top b{flex:1;text-align:center;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ib{width:40px;height:40px;border:0;background:none;border-radius:12px;font-size:22px;color:var(--link);cursor:pointer;visibility:hidden}
+.top .ib.on{visibility:visible}
+.view{padding:6px 14px 20px;animation:in .22s ease}
+@keyframes in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.view{animation:none}}
+h1.pt{font-family:var(--disp);font-weight:700;font-size:24px;letter-spacing:-.02em;margin:10px 4px 14px}
+/* Guruhlangan ro'yxatlar (Telegram sozlamalari uslubida) */
+.gh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--head);margin:22px 16px 7px}
+.gf{font-size:13px;color:var(--hint);margin:7px 16px 0}
+.grp{background:var(--card);border-radius:16px;overflow:hidden}
+.it{display:flex;align-items:center;gap:13px;min-height:50px;padding:10px 16px;position:relative;width:100%;border:0;background:none;text-align:left;cursor:pointer;text-decoration:none;color:inherit}
+button.it:active,a.it:active{background:color-mix(in srgb,var(--hint) 14%,transparent)}
+.it+.it::before,.it+.fld::before,.fld+.it::before,.fld+.fld::before{content:"";position:absolute;top:0;left:62px;right:0;height:1px;background:var(--sep)}
+.fld+.fld::before,.it.noic+.it::before,.it+.it.noic::before{left:16px}
+.it .ic{flex:0 0 32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:17px;color:#fff}
+.it .tx{flex:1;min-width:0}.it .tx b{display:block;font-weight:600}.it .tx small{display:block;color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .vl{color:var(--hint);font-size:15px;white-space:nowrap}.it .ch{color:var(--hint);font-size:20px;line-height:1}
+.it.dan .tx b{color:var(--danger)}.it.lnk .tx b{color:var(--link)}
+.it .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--hint);flex:0 0 auto}.it[aria-checked=true] .rd{border:7px solid var(--btn)}
+.fld{position:relative;padding:8px 16px 10px}
+.fld label{display:block;font-size:12.5px;font-weight:700;color:var(--hint);margin:2px 0 3px}
+.fld input,.fld select,.fld textarea{width:100%;border:0;background:transparent;padding:4px 0;font-size:16px;outline:none}
+.fld textarea{min-height:120px;resize:vertical;line-height:1.5}
+.fld input[type=color]{height:36px;padding:0;cursor:pointer}
+.c-blue{background:#1B6CA8}.c-teal{background:#19A7A0}.c-saff{background:#E59A2A}.c-terra{background:#C8553D}.c-ink{background:#2B3A5C}.c-green{background:#1E7F5C}.c-plum{background:#7A4E9A}
+/* Bosh ekran kartasi */
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:20px 18px 18px;color:#fff;background:var(--star),linear-gradient(140deg,#14213D,#1B6CA8 120%);background-size:48px 48px,auto}
+.hero .ty{font-size:13px;opacity:.75}.hero h2{font-family:var(--disp);font-weight:700;font-size:22px;margin:4px 0 2px;letter-spacing:-.02em}
+.hero .md{font-size:13px;opacity:.85}
+.hero .rw{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.hero .pl{border:0;border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer;text-decoration:none}
+.hero .pl.s{background:var(--saff);color:var(--ink)}
+.hero .tile{position:absolute;right:-26px;top:-26px;width:120px;height:120px;opacity:.9}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.k{background:var(--card);border-radius:16px;padding:13px 14px}
+.k b{display:block;font-family:var(--disp);font-weight:700;font-size:22px;letter-spacing:-.02em}.k span{font-size:12.5px;color:var(--hint)}
+.k b.g{color:var(--ok)}
+.warn{background:color-mix(in srgb,var(--saff) 18%,var(--card));border-radius:14px;padding:12px 14px;font-size:14px;margin-top:12px}
+.info{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--sub);margin-top:12px}
+.bdg{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--hint) 16%,transparent);color:var(--sub)}
+.bdg.ok{background:#DDF2EA;color:var(--ok)}.bdg.w{background:#FCEBD0;color:#8A5300}
+/* Tugmalar */
+.b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:14px 16px;font-weight:700;font-size:16px;background:var(--btn);color:var(--btnt);cursor:pointer}
+.b.sec{background:color-mix(in srgb,var(--btn) 13%,var(--card));color:var(--link)}
+.b.sm{width:auto;padding:9px 14px;font-size:14px;border-radius:12px}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.rowb{display:flex;gap:8px;flex-wrap:wrap}.rowb>.b{flex:1}
+.seg{display:flex;background:color-mix(in srgb,var(--hint) 14%,transparent);border-radius:12px;padding:3px;margin:4px 0 6px}
+.seg button{flex:1;border:0;background:none;padding:8px 6px;border-radius:9px;font-weight:700;font-size:14px;color:var(--sub);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+/* Pastki menyu */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--sep);padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+.tabs .in{max-width:560px;margin:0 auto;display:flex}
+.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;font-size:11px;font-weight:700;color:var(--hint);cursor:pointer}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--btn)}
+/* Telegram tashqarisidagi asosiy tugma */
+.mb{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:29;padding:8px 14px;pointer-events:none}
+.mb .b{max-width:532px;margin:0 auto;pointer-events:auto;box-shadow:0 10px 30px -10px rgba(19,33,60,.5)}
+body.tgapp .mb{display:none}
+.mb[hidden]{display:none}
+/* Sayt ko'rinishi (kichraytirilgan) */
+.pv{border-radius:16px;overflow:hidden;background:#fff;height:300px;position:relative;border:1px solid var(--sep)}
+.pv .sc{transform:scale(.5);transform-origin:0 0;width:200%;pointer-events:none}
+.pv.one{height:auto;max-height:340px}
+.blk{display:flex;align-items:center;gap:6px}
+.blk .mv{border:0;background:color-mix(in srgb,var(--hint) 14%,transparent);width:34px;height:34px;border-radius:10px;cursor:pointer;color:var(--txt);font-size:15px}
+.blk .mv.del{color:var(--danger)}
+canvas.pst{width:100%;border-radius:16px;display:block;margin-top:12px}
+pre.out{white-space:pre-wrap;font:14px/1.55 var(--body);margin:0;padding:14px 16px;min-height:70px}
+.keyshow{font-family:ui-monospace,monospace;font-size:15px;word-break:break-all;background:#13213C;color:#9ff5dd;border-radius:14px;padding:14px}
+pre.code{margin:0;background:#13213C;color:#D7E3FF;border-radius:14px;padding:14px;font:12.5px/1.55 ui-monospace,monospace;overflow:auto;white-space:pre}
+.media img,.media video{width:100%;border-radius:16px;display:block;margin-top:12px}
+.msg{font-size:14px;padding:3px 0}.msg b{font-weight:700}
+.empty{text-align:center;color:var(--hint);padding:30px 16px;font-size:14px}
+.login-art{display:grid;place-items:center;margin:26px 0 6px}
+.login-art svg{width:96px;height:96px}
+.chatwrap{height:min(68vh,560px);border-radius:18px;overflow:hidden}
+.chatwrap .chat{height:100%;border-radius:18px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top"><button class="ib" id="tb-back" aria-label="Orqaga">‹</button><b id="tb-title">Rentcom</b><span class="ib" aria-hidden="true"></span></header>
+  <main id="v"></main>
+</div>
+<div class="mb" id="mb" hidden><button class="b" id="mb-btn"></button></div>
+<nav class="tabs" id="tabs" hidden aria-label="Panel bo'limlari"><div class="in">
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 3.4 4.2-.6-.6 4.2L22 12l-3.8 3 .6 4.2-4.2-.6L12 22l-2.6-3.4-4.2.6.6-4.2L2 12l3.8-3-.6-4.2 4.2.6z"/></svg>Bosh</button>
+  <button data-tab="bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg>Bot</button>
+  <button data-tab="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/></svg>Do'kon</button>
+  <button data-tab="site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 14h5"/></svg>Sayt</button>
+  <button data-tab="studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>Studio</button>
+</div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module">
+import { $, $$, h, fmt, kb, api, toast, ORIGIN, keyOf, setKey, myBizList, authH, getConfig, MODELS, modelOf, gb, MEDIA_MODELS, OLLAMA_OF, TYPES, seedSite, BLOCK_LIB, BLOCK_NAMES, FONTS, safeTheme, loadFont, siteStyle, renderSite, mountChat, Engine } from '/js/core.js';
+
+/* ---------- Telegram muhiti ---------- */
+const tg = window.Telegram?.WebApp;
+const inTG = !!(tg && tg.initData);
+const ver = (v) => !!(inTG && tg.isVersionAtLeast?.(v));
+if (inTG) {
+  document.body.classList.add('tgapp');
+  tg.ready(); tg.expand();
+  if (ver('6.1')) { try { tg.setHeaderColor('secondary_bg_color'); tg.setBackgroundColor('secondary_bg_color'); } catch {} }
+}
+const hap = {
+  tap: () => ver('6.1') && tg.HapticFeedback.selectionChanged(),
+  ok: () => ver('6.1') && tg.HapticFeedback.notificationOccurred('success'),
+  err: () => ver('6.1') && tg.HapticFeedback.notificationOccurred('error'),
+  hit: () => ver('6.1') && tg.HapticFeedback.impactOccurred('light'),
+};
+/* Telegram bulut xotirasi: biznes kaliti shu Telegram akkauntida saqlanadi, boshqa qurilmada qayta so'ralmaydi */
+const cloud = {
+  ok: ver('6.9'),
+  get(k) { return new Promise((r) => { if (!this.ok) return r(null); try { tg.CloudStorage.getItem(k, (e, v) => r(e ? null : v || null)); } catch { r(null); } }); },
+  set(k, v) { return new Promise((r) => { if (!this.ok) return r(); try { tg.CloudStorage.setItem(k, v, () => r()); } catch { r(); } }); },
+  del(k) { return new Promise((r) => { if (!this.ok) return r(); try { tg.CloudStorage.removeItem(k, () => r()); } catch { r(); } }); },
+};
+const confirmBox = (text) => new Promise((r) => { if (ver('6.2')) tg.showConfirm(text, (ok) => r(!!ok)); else r(window.confirm(text)); });
+const openExt = (url) => { if (inTG) tg.openLink(url); else window.open(url, '_blank', 'noopener'); };
+
+/* ---------- Asosiy tugma (Telegram MainButton yoki sahifadagi tugma) ---------- */
+let mbFn = null;
+const MB = {
+  set(text, fn) {
+    mbFn = fn;
+    if (inTG) { tg.MainButton.setParams({ text, is_visible: true, is_active: true }); }
+    else { $('#mb-btn').textContent = text; $('#mb').hidden = false; }
+  },
+  clear() { mbFn = null; if (inTG) tg.MainButton.hide(); else $('#mb').hidden = true; },
+  busy(on) { if (inTG) on ? tg.MainButton.showProgress(false) : tg.MainButton.hideProgress(); else $('#mb-btn').disabled = on; },
+};
+const runMB = async () => { if (!mbFn) return; MB.busy(true); try { await mbFn(); } finally { MB.busy(false); } };
+if (inTG) tg.MainButton.onClick(runMB); else $('#mb-btn').onclick = runMB;
+
+/* ---------- Ekranlar to'plami va «Orqaga» ---------- */
+const S = { slug: null, biz: null, cfg: {}, tab: 'home', stack: [], draft: null };
+const v = $('#v');
+function setBack() {
+  const on = S.stack.length > 0;
+  if (inTG && ver('6.1')) on ? tg.BackButton.show() : tg.BackButton.hide();
+  $('#tb-back').classList.toggle('on', on);
+}
+const goBack = () => { hap.tap(); S.stack.pop(); const f = S.stack[S.stack.length - 1]; f ? f() : showTab(S.tab); setBack(); };
+if (inTG && ver('6.1')) tg.BackButton.onClick(goBack);
+$('#tb-back').onclick = goBack;
+function push(fn) { S.stack.push(fn); setBack(); fn(); window.scrollTo(0, 0); }
+function screen(title, html) {
+  MB.clear();
+  $('#tb-title').textContent = title;
+  v.innerHTML = `<div class="view">${html}</div>`;
+  return v;
+}
+
+/* ---------- Kirish ---------- */
+const params = new URLSearchParams(location.search);
+async function knownBiz() {
+  const local = myBizList();
+  let cl = [];
+  try { cl = JSON.parse((await cloud.get('rc_bizs')) || '[]'); } catch {}
+  return [...new Set([...local, ...cl])].filter((s) => /^[a-z0-9-]{2,40}$/.test(s));
+}
+async function rememberKey(slug, key) {
+  setKey(slug, key);
+  localStorage.setItem('rc_last', slug);
+  if (cloud.ok) {
+    const list = await knownBiz(); if (!list.includes(slug)) list.push(slug);
+    await cloud.set('rc_bizs', JSON.stringify(list.slice(-20)));
+    await cloud.set('k_' + slug, key);
+  }
+}
+async function forget(slug) {
+  localStorage.removeItem('bb_key_' + slug);
+  if (localStorage.getItem('rc_last') === slug) localStorage.removeItem('rc_last');
+  if (cloud.ok) { await cloud.del('k_' + slug); const list = (await knownBiz()).filter((s) => s !== slug); await cloud.set('rc_bizs', JSON.stringify(list)); }
+}
+async function keyFor(slug) {
+  let k = keyOf(slug);
+  if (!k && cloud.ok) { k = await cloud.get('k_' + slug); if (k) setKey(slug, k); }
+  return k;
+}
+async function tryOpen(slug) {
+  const k = await keyFor(slug);
+  if (!k) return false;
+  try { await api('/auth/' + slug, { headers: { 'x-edit-key': k } }); }
+  catch (e) { if (e.status === 401 || e.status === 403) { await forget(slug); return false; } throw e; }
+  await openBiz(slug);
+  return true;
+}
+const STAR = `<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#F2A93B"><rect x="8" y="8" width="24" height="24" rx="3"/><rect x="8" y="8" width="24" height="24" rx="3" transform="rotate(45 20 20)"/></g><circle cx="20" cy="20" r="6" fill="#13213C"/></svg>`;
+async function pageLogin(prefill = '') {
+  $('#tabs').hidden = true; S.stack = []; setBack();
+  const list = await knownBiz();
+  screen('Rentcom', `<div class="login-art">${STAR}</div><h1 class="pt" style="text-align:center">Biznes paneli</h1>
+    ${list.length ? `<div class="gh">Bizneslaringiz</div><div class="grp">${list.map((s) => `<button class="it" data-open="${h(s)}"><span class="ic c-blue">◆</span><span class="tx"><b>${h(s)}</b><small>${keyOf(s) ? 'Shu qurilmada saqlangan' : 'Telegram bulutida'}</small></span><span class="ch">›</span></button>`).join('')}</div>` : ''}
+    <div class="gh">Kalit bilan kirish</div>
+    <form id="lf"><div class="grp"><div class="fld"><label for="ls">Biznes manzili (slug)</label><input id="ls" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="sharq-taomlari" value="${h(prefill)}" required></div>
+    <div class="fld"><label for="lk">Tahrirlash kaliti</label><input id="lk" type="password" autocomplete="current-password" required></div></div>
+    <div class="gf">Kalit biznes yaratilganda beriladi.${cloud.ok ? ' U Telegram bulut xotirangizda saqlanadi.' : ''}</div>
+    <div style="margin-top:16px"><button class="b" id="lb">Kirish</button></div></form>
+    <div class="gh">Yangi biznes</div><div class="grp"><button class="it" id="nb"><span class="ic c-saff">＋</span><span class="tx"><b>Biznes yaratish</b><small>Chatbot, sayt va do'kon 5 daqiqada</small></span><span class="ch">›</span></button></div>`);
+  $$('[data-open]').forEach((b) => (b.onclick = async () => { hap.tap(); try { if (!(await tryOpen(b.dataset.open))) { $('#ls').value = b.dataset.open; $('#lk').focus(); toast('Kalitni kiriting'); } } catch (e) { toast(e.message); } }));
+  $('#nb').onclick = () => openExt(ORIGIN + '/yaratish');
+  $('#lf').onsubmit = async (e) => {
+    e.preventDefault();
+    const slug = $('#ls').value.trim().toLowerCase(), k = $('#lk').value.trim();
+    $('#lb').disabled = true;
+    try { await api('/auth/' + slug, { headers: { 'x-edit-key': k } }); await rememberKey(slug, k); hap.ok(); await openBiz(slug); }
+    catch (err) { hap.err(); toast(err.status === 404 ? 'Biznes topilmadi' : err.message, 3500); $('#lb').disabled = false; }
+  };
+}
+
+async function openBiz(slug) {
+  S.slug = slug; localStorage.setItem('rc_last', slug);
+  S.biz = await api('/business/' + slug);
+  S.cfg = await getConfig().catch(() => ({}));
+  S.draft = null; S.stack = []; setBack();
+  if (params.get('b') !== slug) history.replaceState({}, '', '/app?b=' + encodeURIComponent(slug));
+  $('#tabs').hidden = false;
+  showTab('home');
+}
+const save = async (patch, msg = 'Saqlandi') => {
+  await api('/business/' + S.slug, { method: 'PUT', headers: authH(S.slug), body: JSON.stringify(patch) });
+  if ('ollama_url' in patch) { S.biz.has_ollama = !!patch.ollama_url; delete patch.ollama_url; }
+  Object.assign(S.biz, patch); hap.ok(); toast(msg);
+};
+
+/* ---------- Pastki menyu ---------- */
+$$('#tabs [data-tab]').forEach((b) => (b.onclick = () => { if (S.tab !== b.dataset.tab || S.stack.length) { hap.tap(); S.stack = []; setBack(); showTab(b.dataset.tab); window.scrollTo(0, 0); } }));
+function showTab(t) {
+  S.tab = t;
+  $$('#tabs [data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  const f = { home: tabHome, bot: tabBot, shop: tabShop, site: tabSite, studio: tabStudio }[t] || tabHome;
+  Promise.resolve(f()).catch((e) => { console.error(e); v.innerHTML = `<div class="view"><div class="warn">${h(e.message)}</div></div>`; });
+}
+const row = ({ ic = '', c = 'c-blue', t, s = '', val = '', id = '', cls = '', chev = true, attrs = '' }) =>
+  `<button class="it ${ic ? '' : 'noic'} ${cls}" ${id ? `id="${id}"` : ''} ${attrs}>${ic ? `<span class="ic ${c}">${ic}</span>` : ''}<span class="tx"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>${val ? `<span class="vl">${val}</span>` : ''}${chev ? '<span class="ch">›</span>' : ''}</button>`;
+
+/* ---------- Bosh ---------- */
+async function tabHome() {
+  const b = S.biz;
+  screen(b.name, `<div class="hero"><svg class="tile" viewBox="0 0 40 40" aria-hidden="true"><g fill="#F2A93B" opacity=".9"><rect x="8" y="8" width="24" height="24" rx="2"/><rect x="8" y="8" width="24" height="24" rx="2" transform="rotate(45 20 20)"/></g><circle cx="20" cy="20" r="7" fill="#19A7A0"/></svg>
+      <div class="ty">${TYPES[b.btype]?.emoji || '◆'} ${h(TYPES[b.btype]?.label || 'Biznes')}</div><h2>${h(b.name)}</h2><div class="md">${h(modelOf(b.model).name)} · ${h(b.slug)}</div>
+      <div class="rw"><button class="pl s" id="os">Saytni ochish ↗</button>${b.tg_username ? `<button class="pl" id="ob">@${h(b.tg_username)}</button>` : ''}</div></div>
+    ${b.disabled ? `<div class="warn">Biznes administrator tomonidan vaqtincha to'xtatilgan. Sayt va bot hozir mijozlarga ko'rinmaydi.</div>` : ''}
+    <div class="kp" id="kp"><div class="k"><b>…</b><span>Suhbatlar</span></div><div class="k"><b>…</b><span>Joy tejaldi</span></div><div class="k"><b>…</b><span>Buyurtmalar</span></div><div class="k"><b>…</b><span>API kalitlar</span></div></div>
+    <div class="gh">Ma'lumotlar</div><div class="grp">
+      ${row({ ic: '💬', c: 'c-teal', t: 'Suhbatlar', s: "Siqilgan baza: brotli, zstd, gzip", id: 'go-conv', val: '<span id="v-conv"></span>' })}
+      ${row({ ic: '🧾', c: 'c-saff', t: 'Buyurtmalar', s: "Telegram do'kon va sayt", id: 'go-ord', val: '<span id="v-ord"></span>' })}
+      ${row({ ic: '🔑', c: 'c-ink', t: 'Model API kalitlari', s: 'Lokal modellarni dasturingizga ulang', id: 'go-keys', val: '<span id="v-keys"></span>' })}
+    </div>
+    <div class="gh">Tezkor</div><div class="grp">
+      ${row({ ic: '🤖', c: 'c-blue', t: 'Botni sinash', s: 'Mijoz ko\'zi bilan suhbatlashing', id: 'go-chat' })}
+      ${row({ ic: '✦', c: 'c-plum', t: 'Post yozish', s: 'Kontent studiyasi', id: 'go-studio' })}
+    </div>
+    <div class="gh">Hisob</div><div class="grp">
+      ${row({ t: 'Boshqa biznesga o\'tish', id: 'sw', cls: 'lnk', chev: false })}
+      ${row({ t: 'Bu qurilmadan chiqish', id: 'lo', cls: 'dan', chev: false })}
+    </div><div class="gf">Rentcom · ochiq modellar asosida</div>`);
+  $('#os').onclick = () => openExt(`${ORIGIN}/s/${b.slug}`);
+  $('#ob') && ($('#ob').onclick = () => { if (inTG) tg.openTelegramLink(`https://t.me/${b.tg_username}`); else openExt(`https://t.me/${b.tg_username}`); });
+  $('#go-conv').onclick = () => { hap.tap(); push(pageConvs); };
+  $('#go-ord').onclick = () => { hap.tap(); push(pageOrders); };
+  $('#go-keys').onclick = () => { hap.tap(); push(pageKeys); };
+  $('#go-chat').onclick = () => { hap.tap(); push(pageChat); };
+  $('#go-studio').onclick = () => { $('#tabs [data-tab="studio"]').click(); };
+  $('#sw').onclick = () => pageLogin();
+  $('#lo').onclick = async () => { if (await confirmBox("Kalit shu qurilmadan va Telegram bulutidan o'chiriladi. Davom etasizmi?")) { await forget(S.slug); pageLogin(); } };
+  const [st, od, ks] = await Promise.allSettled([
+    api('/stats/' + S.slug, { headers: authH(S.slug) }), api('/orders/' + S.slug, { headers: authH(S.slug) }), api('/keys/' + S.slug, { headers: authH(S.slug) }),
+  ]);
+  if (S.tab !== 'home' || S.stack.length || !$('#kp')) return;
+  const s = st.value, saved = s?.raw_bytes ? Math.round(100 - (s.comp_bytes / s.raw_bytes) * 100) : 0;
+  const nOrd = od.value?.orders?.length, nKeys = ks.value?.keys?.filter((k) => !k.revoked).length;
+  $('#kp').innerHTML = `<div class="k"><b>${s ? s.total : '—'}</b><span>Suhbatlar</span></div><div class="k"><b class="g">${s ? '−' + saved + '%' : '—'}</b><span>Joy tejaldi${s ? ` · ${kb(s.comp_bytes)}` : ''}</span></div><div class="k"><b>${nOrd ?? '—'}</b><span>Buyurtmalar</span></div><div class="k"><b>${nKeys ?? '—'}</b><span>API kalitlar</span></div>`;
+  if (s) $('#v-conv').textContent = s.total; if (nOrd != null) $('#v-ord').textContent = nOrd; if (nKeys != null) $('#v-keys').textContent = nKeys;
+}
+
+async function pageConvs() {
+  screen('Suhbatlar', `<h1 class="pt">Suhbatlar</h1><div id="cl" class="empty">Yuklanmoqda…</div>`);
+  let s; try { s = await api('/stats/' + S.slug, { headers: authH(S.slug) }); } catch (e) { $('#cl').textContent = e.message; return; }
+  const convs = (s.conversations || []).map((c) => ({ ...c, messages: (c.messages || []).filter((m) => m && m.content) }));
+  const saved = s.raw_bytes ? Math.round(100 - (s.comp_bytes / s.raw_bytes) * 100) : 0;
+  $('#cl').outerHTML = `<div class="kp" style="margin-top:0"><div class="k"><b>${kb(s.raw_bytes)}</b><span>Xom hajm (JSON)</span></div><div class="k"><b class="g">${kb(s.comp_bytes)}</b><span>Bazada (bayt), −${saved}%</span></div></div>
+    <div class="info">Har bir suhbat saqlashdan oldin brotli, zstd va gzip bilan siqiladi; eng kichigi bayt (bytea) ko'rinishida yoziladi.</div>
+    <div class="gh">Oxirgi ${convs.length} ta</div>
+    ${convs.length ? `<div class="grp">${convs.map((c, i) => row({ ic: c.channel === 'telegram' ? '✈️' : c.channel === 'sayt' ? '🌐' : '🤖', c: c.channel === 'telegram' ? 'c-blue' : 'c-teal', t: `${h(c.channel)} · ${c.messages.length} xabar`, s: `${new Date(c.created_at).toLocaleString('ru-RU')} · ${kb(c.raw_bytes)} → ${kb(c.comp_bytes)} ${h(c.algo)}${c.broken ? ' · ochilmadi' : ''}`, attrs: `data-c="${i}"` })).join('')}</div>` : `<div class="empty">Hali suhbat yo'q. Botni sinab ko'ring.</div>`}`;
+  $$('[data-c]').forEach((b) => (b.onclick = () => { hap.tap(); const c = convs[+b.dataset.c]; push(() => screen('Suhbat', `<h1 class="pt">${h(c.channel)}</h1><div class="gf" style="margin:0 4px 10px">${new Date(c.created_at).toLocaleString('ru-RU')} · ${h(c.algo)}</div><div class="grp" style="padding:12px 16px">${c.messages.map((m) => `<div class="msg"><b>${m.role === 'user' ? 'Mijoz' : 'Bot'}:</b> ${h(m.content)}</div>`).join('') || '<div class="empty">Bo\'sh</div>'}</div>`)); }));
+}
+
+async function pageOrders() {
+  screen('Buyurtmalar', `<h1 class="pt">Buyurtmalar</h1><div id="ol" class="empty">Yuklanmoqda…</div>`);
+  try {
+    const { orders } = await api('/orders/' + S.slug, { headers: authH(S.slug) });
+    $('#ol').outerHTML = orders.length ? `<div class="grp">${orders.map((o) => `<div class="it noic"><span class="tx"><b>${h((o.items || []).map((x) => x.name).join(', ') || 'Buyurtma')}</b><small>${h(o.customer || '')} · ${new Date(o.created_at).toLocaleString('ru-RU')} · ${h(o.channel || '')}</small></span><span class="vl">${fmt(o.total)}</span></div>`).join('')}</div>`
+      : `<div class="empty">Hozircha buyurtma yo'q. Telegram do'kon ulangach, buyurtmalar shu yerga tushadi.</div>`;
+  } catch (e) { $('#ol').textContent = e.message; }
+}
+
+function pageChat() {
+  screen('Botni sinash', `<h1 class="pt">Botni sinash</h1><div class="chatwrap" id="ch"></div><div class="gf" id="lg">Har javobdan keyin suhbat siqilib bazaga yoziladi.</div>`);
+  mountChat($('#ch'), S.biz, { channel: 'panel-test', onLog: (s) => { const el = $('#lg'); if (el) el.innerHTML = `Oxirgi yozuv: <b>${kb(s.raw_bytes)} → ${kb(s.comp_bytes)}</b> (${h(s.algo)})`; } });
+}
+
+/* ---------- Model API kalitlari ---------- */
+async function pageKeys() {
+  screen('API kalitlar', `<h1 class="pt">Model API kalitlari</h1><div id="kl" class="empty">Yuklanmoqda…</div>`);
+  let d; try { d = await api('/keys/' + S.slug, { headers: authH(S.slug) }); } catch (e) { $('#kl').textContent = e.message; return; }
+  const act = d.keys.filter((k) => !k.revoked);
+  $('#kl').outerHTML = `<div class="info">Kalit bilan o'rnatilgan lokal modellarni o'z sayt yoki dasturingizga ulaysiz. So'rovlar OpenAI formatida. ${S.cfg.llm ? '<span class="bdg ok">Server ulangan</span>' : '<span class="bdg w">Server model hali ulanmagan</span>'}</div>
+    ${S.cfg.llm ? '' : `<div class="warn">Kalit yaratish mumkin, lekin modelga so'rovlar platforma administratori GPU serverni ulagach ishlaydi.</div>`}
+    <div class="gh">Faol kalitlar · ${act.length}/10</div>
+    ${act.length ? `<div class="grp">${act.map((k) => `<div class="it"><span class="ic c-ink">🔑</span><span class="tx"><b>${h(k.name)}</b><small>${h(k.prefix)} · ${k.requests} so'rov · ${k.tokens} token${k.last_used_at ? ' · ' + new Date(k.last_used_at).toLocaleDateString('ru-RU') : ''}</small></span><button class="b sm sec" style="color:var(--danger)" data-rv="${h(k.id)}" aria-label="${h(k.name)} kalitini o'chirish">O'chirish</button></div>`).join('')}</div>` : `<div class="grp"><div class="empty">Hali kalit yo'q</div></div>`}
+    <div class="gh">Yangi kalit</div><div class="grp"><div class="fld"><label for="kn">Kalit nomi</label><input id="kn" maxlength="60" placeholder="Masalan: Sayt chatboti"></div></div>
+    <div style="margin-top:12px"><button class="b" id="kc" ${act.length >= 10 ? 'disabled' : ''}>Kalit yaratish</button></div><div id="newk"></div>
+    <div class="gh">Ulash</div><div class="grp">${row({ t: 'Manzil (base URL)', s: h(d.base_url), id: 'cpu', chev: false, val: 'Nusxa' })}</div>
+    <pre class="code" style="margin-top:10px">curl ${h(d.base_url)}/chat/completions \\
+  -H "Authorization: Bearer rk_…" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"${h(OLLAMA_OF[S.biz.model] || 'qwen2.5:1.5b')}","messages":[{"role":"user","content":"Salom"}]}'</pre>
+    <div class="gh">Modellar</div><div class="grp">${(d.models || []).map((m) => `<div class="it noic"><span class="tx"><b>${h(m)}</b></span></div>`).join('')}</div>`;
+  const copy = async (t) => { try { await navigator.clipboard.writeText(t); hap.ok(); toast('Nusxalandi'); } catch { toast('Nusxalab bo\'lmadi'); } };
+  $('#cpu').onclick = () => copy(d.base_url);
+  $$('[data-rv]').forEach((b) => (b.onclick = async () => {
+    if (!(await confirmBox("Kalit o'chiriladi va u bilan ishlaydigan dasturlar to'xtaydi. Davom etasizmi?"))) return;
+    try { await api(`/keys/${S.slug}/${b.dataset.rv}`, { method: 'DELETE', headers: authH(S.slug) }); hap.ok(); toast("Kalit o'chirildi"); pageKeys(); } catch (e) { hap.err(); toast(e.message); }
+  }));
+  $('#kc').onclick = async () => {
+    $('#kc').disabled = true;
+    try {
+      const r = await api('/keys/' + S.slug, { method: 'POST', headers: authH(S.slug), body: JSON.stringify({ name: $('#kn').value.trim() || 'Kalit' }) });
+      hap.ok();
+      $('#newk').innerHTML = `<div class="gh">Kalitingiz (faqat hozir ko'rinadi)</div><div class="keyshow" id="kv">${h(r.key)}</div><div class="rowb" style="margin-top:10px"><button class="b sec" id="kcp">Nusxalash</button><button class="b" id="kdone">Saqladim</button></div><div class="gf">Kalitni xavfsiz joyda saqlang. Rentcom uni ochiq ko'rinishda saqlamaydi.</div>`;
+      $('#kcp').onclick = () => copy(r.key);
+      $('#kdone').onclick = () => pageKeys();
+    } catch (e) { hap.err(); toast(e.message, 3500); $('#kc').disabled = false; }
+  };
+}
+
+/* ---------- Bot ---------- */
+function tabBot() {
+  const b = S.biz;
+  const st = { model: b.model, prompt: b.system_prompt || '', qa: JSON.parse(JSON.stringify(b.qa || [])) };
+  const draw = () => {
+    screen('Bot', `<h1 class="pt">Chatbot</h1>
+      <div class="grp">${row({ ic: '🤖', c: 'c-blue', t: 'Botni sinash', s: 'Javoblarni hozir tekshiring', id: 'tst' })}</div>
+      <div class="gh">Ochiq model</div><div class="grp" role="radiogroup" aria-label="Model">${MODELS.map((m) => `<button class="it noic" role="radio" aria-checked="${m.id === st.model}" data-m="${m.id}"><span class="tx"><b>${h(m.name)}${m.rec ? ' <span class="bdg ok">Tavsiya</span>' : ''}</b><small>${h(m.org)} · ~${gb(m.vram)} GB · o'zbekcha: ${h(m.uz)}</small></span><span class="rd"></span></button>`).join('')}</div>
+      <div class="gf">Model brauzerda (WebGPU) yoki Rentcom serverida ishlaydi. ${S.cfg.llm ? 'Server model ulangan.' : 'Server model hali ulanmagan.'}</div>
+      <div class="gh">System prompt</div><div class="grp"><div class="fld"><textarea id="sp" maxlength="8000" aria-label="System prompt" style="min-height:180px">${h(st.prompt)}</textarea></div></div>
+      <div class="gh">Savol–javoblar · ${st.qa.length}</div><div class="grp" id="qal">${st.qa.map((x, k) => `<div class="fld"><label>Savol ${k + 1}</label><input data-k="${k}" data-f="q" value="${h(x.q)}" placeholder="Savol"><input data-k="${k}" data-f="a" value="${h(x.a)}" placeholder="Javob" style="color:var(--sub)"><div style="text-align:right"><button class="b sm sec" style="color:var(--danger)" data-d="${k}">O'chirish</button></div></div>`).join('')}
+      ${row({ t: "＋ Savol qo'shish", id: 'qadd', cls: 'lnk', chev: false })}</div>
+      <div class="gf">Bot bu javoblarni model yuklanmasdan ham darhol beradi.</div>
+      <div class="gh">O'z Ollama serveringiz (ixtiyoriy)</div><div class="grp"><div class="fld"><label for="ol">Manzil</label><input id="ol" type="url" placeholder="https://ai.sizning-domen.uz" inputmode="url"></div>
+      ${b.has_ollama ? row({ t: 'Ulangan serverni uzish', id: 'olx', cls: 'dan', chev: false }) : ''}</div>
+      <div class="gf">Telegram bot shu server orqali javob beradi. Faqat ochiq https manzil qabul qilinadi.</div>`);
+    $('#tst').onclick = () => { hap.tap(); push(pageChat); };
+    $$('[data-m]').forEach((x) => (x.onclick = () => { hap.tap(); st.model = x.dataset.m; $$('[data-m]').forEach((y) => y.setAttribute('aria-checked', String(y.dataset.m === st.model))); }));
+    $('#sp').oninput = (e) => (st.prompt = e.target.value);
+    $$('#qal input').forEach((i) => (i.oninput = () => (st.qa[i.dataset.k][i.dataset.f] = i.value)));
+    $$('#qal [data-d]').forEach((x) => (x.onclick = () => { st.qa.splice(+x.dataset.d, 1); draw(); }));
+    $('#qadd').onclick = () => { st.qa.push({ q: '', a: '' }); draw(); $$('#qal input[data-f=q]').pop()?.focus(); };
+    $('#olx') && ($('#olx').onclick = async () => { try { await save({ ollama_url: '' }, 'Server uzildi'); draw(); } catch (e) { toast(e.message); } });
+    MB.set('Saqlash', async () => {
+      const patch = { model: st.model, system_prompt: st.prompt, qa: st.qa.filter((x) => x.q && x.a) };
+      const ol = $('#ol')?.value.trim(); if (ol) patch.ollama_url = ol;
+      try { await save(patch); } catch (e) { hap.err(); toast(e.message, 4000); }
+    });
+  };
+  draw();
+}
+
+/* ---------- Do'kon ---------- */
+function tabShop() {
+  const b = S.biz;
+  const pr = JSON.parse(JSON.stringify(b.products || []));
+  const draw = () => {
+    screen("Do'kon", `<h1 class="pt">Do'kon</h1>
+      <div class="gh">Telegram do'kon</div><div class="grp">${b.tg_username ? row({ ic: '✈️', c: 'c-blue', t: '@' + h(b.tg_username), s: 'Bot ulangan · katalog va buyurtma', id: 'tgo' }) : row({ ic: '✈️', c: 'c-blue', t: 'Telegram botni ulash', s: '@BotFather tokeni bilan, 2 qadam', id: 'tgc' })}
+      ${b.tg_username ? row({ t: 'Boshqa botga almashtirish', id: 'tgc', cls: 'lnk', chev: false }) : ''}${row({ ic: '🧾', c: 'c-saff', t: 'Buyurtmalar', id: 'ord' })}</div>
+      <div class="gh">Mahsulotlar · ${pr.length}</div><div id="pl">${pr.map((p, k) => `<div class="grp" style="margin-bottom:10px"><div class="fld"><label>Nomi</label><input data-k="${k}" data-f="name" value="${h(p.name)}" maxlength="120"></div><div class="fld"><label>Narxi, so'm</label><input data-k="${k}" data-f="price" type="number" min="0" inputmode="numeric" value="${h(p.price)}"></div><div class="fld"><label>Tavsif</label><input data-k="${k}" data-f="desc" value="${h(p.desc || '')}" maxlength="500"></div>${row({ t: "O'chirish", cls: 'dan', chev: false, attrs: `data-d="${k}"` })}</div>`).join('')}</div>
+      <div class="grp">${row({ t: "＋ Mahsulot qo'shish", id: 'pa', cls: 'lnk', chev: false })}</div>
+      <div class="gf">Mahsulotlar saytda, Telegram do'konda va bot javoblarida ishlatiladi.</div>`);
+    $('#tgc').onclick = () => { hap.tap(); push(pageTgConnect); };
+    $('#tgo') && ($('#tgo').onclick = () => { if (inTG) tg.openTelegramLink(`https://t.me/${b.tg_username}`); else openExt(`https://t.me/${b.tg_username}`); });
+    $('#ord').onclick = () => { hap.tap(); push(pageOrders); };
+    $$('#pl input').forEach((i) => (i.oninput = () => (pr[i.dataset.k][i.dataset.f] = i.dataset.f === 'price' ? Number(i.value) : i.value)));
+    $$('#pl [data-d]').forEach((x) => (x.onclick = () => { pr.splice(+x.dataset.d, 1); draw(); }));
+    $('#pa').onclick = () => { pr.push({ name: '', price: 0, desc: '' }); draw(); $$('#pl input[data-f=name]').pop()?.focus(); };
+    MB.set('Mahsulotlarni saqlash', async () => { try { await save({ products: pr.filter((p) => p.name) }); } catch (e) { hap.err(); toast(e.message); } });
+  };
+  draw();
+}
+function pageTgConnect() {
+  screen('Telegram bot', `<h1 class="pt">Telegram botni ulash</h1>
+    <div class="grp">${row({ ic: '1', c: 'c-blue', t: '@BotFather ni oching', s: '/newbot → nom → tokenni nusxalang', id: 'bf' })}<div class="it"><span class="ic c-teal">2</span><span class="tx"><b>Tokenni shu yerga qo'ying</b><small>Token serverda shifrlanmagan holda ko'rsatilmaydi</small></span></div></div>
+    <div class="gh">Bot tokeni</div><div class="grp"><div class="fld"><input id="tk" type="password" placeholder="123456789:AA…" autocomplete="off" aria-label="Bot tokeni"></div></div>
+    <div class="gf">Ulangach bot /start va /katalog buyruqlariga mahsulotlar bilan javob beradi, buyurtmalar panelga tushadi.</div>`);
+  $('#bf').onclick = () => { if (inTG) tg.openTelegramLink('https://t.me/BotFather'); else openExt('https://t.me/BotFather'); };
+  MB.set('Ulash', async () => {
+    try {
+      const r = await api('/telegram/connect/' + S.slug, { method: 'POST', headers: authH(S.slug), body: JSON.stringify({ token: $('#tk').value.trim() }) });
+      S.biz.tg_username = r.username; hap.ok(); toast('Bot ulandi: @' + r.username); goBack();
+    } catch (e) { hap.err(); toast(e.message, 4000); }
+  });
+}
+
+/* ---------- Sayt muharriri ---------- */
+const FIELDS = {
+  hero: [['kicker', 'Kichik yozuv'], ['title', 'Sarlavha'], ['subtitle', 'Tavsif', 'ta'], ['cta', 'Tugma matni']],
+  features: [['title', 'Sarlavha']], products: [['title', 'Sarlavha']], about: [['title', 'Sarlavha'], ['text', 'Matn', 'ta']],
+  gallery: [['title', 'Sarlavha']], reviews: [['title', 'Sarlavha']], cta: [['title', 'Sarlavha'], ['text', 'Matn'], ['button', 'Tugma']],
+  contact: [['title', 'Sarlavha'], ['phone', 'Telefon'], ['address', 'Manzil'], ['hours', 'Ish vaqti']],
+};
+const ITEMS = { features: [['icon', 'Belgi'], ['title', 'Nomi'], ['text', 'Matn']], gallery: [['emoji', 'Belgi'], ['caption', 'Izoh']], reviews: [['name', 'Ism'], ['text', 'Fikr']] };
+const ITEM_NEW = { features: () => ({ icon: '⭐', title: 'Afzallik', text: 'Tavsif' }), gallery: () => ({ emoji: '📷', caption: 'Rasm' }), reviews: () => ({ name: 'Mijoz', text: 'Fikr' }) };
+function draft() {
+  if (!S.draft) {
+    const b = S.biz;
+    const site = JSON.parse(JSON.stringify(b.site?.blocks?.length ? b.site : seedSite(b.btype in TYPES ? b.btype : 'kafe', b.name)));
+    site.theme = safeTheme({ ...(TYPES[b.btype] || TYPES.kafe).theme, ...(site.theme || {}) });
+    S.draft = { site, dirty: false };
+  }
+  return S.draft;
+}
+const publish = async () => { const d = draft(); try { await save({ site: d.site }, 'Sayt nashr qilindi'); d.dirty = false; } catch (e) { hap.err(); toast(e.message); } };
+const blockLabel = (bl) => (bl.title || bl.kicker || '').toString().slice(0, 40);
+function tabSite() {
+  const d = draft(), site = d.site; loadFont(site.theme.font);
+  const work = () => ({ ...S.biz, site });
+  screen('Sayt', `<h1 class="pt">Sayt</h1>
+    <div class="pv" id="pv"><div class="sc">${renderSite(work(), { preview: true })}</div></div>
+    <div class="rowb" style="margin-top:10px"><button class="b sec" id="op">Saytni ochish ↗</button></div>
+    ${d.dirty ? `<div class="warn">O'zgarishlar hali nashr qilinmagan.</div>` : ''}
+    <div class="gh">Bloklar · ${site.blocks.length}</div><div class="grp">${site.blocks.map((bl, i) => `<div class="it noic blk"><button class="tx" data-ed="${i}" style="border:0;background:none;text-align:left;cursor:pointer;padding:0"><b>${h(BLOCK_NAMES[bl.type] || bl.type)}</b><small>${h(blockLabel(bl)) || '—'}</small></button>
+      <button class="mv" data-act="up" data-i="${i}" aria-label="Yuqoriga" ${i === 0 ? 'disabled' : ''}>↑</button><button class="mv" data-act="down" data-i="${i}" aria-label="Pastga" ${i === site.blocks.length - 1 ? 'disabled' : ''}>↓</button><button class="mv del" data-act="del" data-i="${i}" aria-label="O'chirish">✕</button></div>`).join('')}
+      ${row({ t: "＋ Blok qo'shish", id: 'ba', cls: 'lnk', chev: false })}</div>
+    <div class="gh">Dizayn</div><div class="grp">
+      <div class="fld"><label for="tpl">Shablon</label><select id="tpl">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${k === S.biz.btype ? 'selected' : ''}>${t.emoji} ${t.label}</option>`).join('')}</select></div>
+      ${row({ t: "Shablonni qo'llash", s: 'Matn va bloklar shablonnikiga almashadi', id: 'apt', cls: 'lnk', chev: false })}
+      <div class="fld"><label for="c1">Asosiy rang</label><input type="color" id="c1" value="${h(site.theme.primary)}"></div>
+      <div class="fld"><label for="c2">Fon rangi</label><input type="color" id="c2" value="${h(site.theme.bg)}"></div>
+      <div class="fld"><label for="fn">Sarlavha shrifti</label><select id="fn">${FONTS.map((f) => `<option ${f === site.theme.font ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+    </div>`);
+  const restyle = () => $('#pv .site')?.setAttribute('style', siteStyle(site.theme));
+  const dirty = () => { d.dirty = true; };
+  $('#op').onclick = () => openExt(`${ORIGIN}/s/${S.slug}`);
+  $('#c1').oninput = (e) => { site.theme.primary = e.target.value; dirty(); restyle(); };
+  $('#c2').oninput = (e) => { site.theme.bg = e.target.value; dirty(); restyle(); };
+  $('#fn').onchange = (e) => { site.theme.font = e.target.value; loadFont(e.target.value); dirty(); restyle(); };
+  $('#apt').onclick = async () => { if (!(await confirmBox("Joriy matnlar shablon matnlariga almashadi. Davom etasizmi?"))) return; const s = seedSite($('#tpl').value, S.biz.name); site.theme = s.theme; site.blocks = s.blocks; dirty(); hap.ok(); tabSite(); };
+  $$('[data-act]').forEach((x) => (x.onclick = async () => {
+    const i = +x.dataset.i, a = x.dataset.act;
+    if (a === 'del') { if (!(await confirmBox(`«${BLOCK_NAMES[site.blocks[i].type]}» bloki o'chirilsinmi?`))) return; site.blocks.splice(i, 1); }
+    if (a === 'up' && i > 0) [site.blocks[i - 1], site.blocks[i]] = [site.blocks[i], site.blocks[i - 1]];
+    if (a === 'down' && i < site.blocks.length - 1) [site.blocks[i + 1], site.blocks[i]] = [site.blocks[i], site.blocks[i + 1]];
+    hap.hit(); dirty(); tabSite();
+  }));
+  $$('[data-ed]').forEach((x) => (x.onclick = () => { hap.tap(); const i = +x.dataset.ed; push(() => pageBlock(i)); }));
+  $('#ba').onclick = () => { hap.tap(); push(pageAddBlock); };
+  MB.set('Saqlash va nashr qilish', publish);
+}
+function pageAddBlock() {
+  screen("Blok qo'shish", `<h1 class="pt">Blok qo'shish</h1><div class="grp">${Object.keys(BLOCK_LIB).map((k) => row({ t: h(BLOCK_NAMES[k]), attrs: `data-add="${k}"` })).join('')}</div>`);
+  $$('[data-add]').forEach((x) => (x.onclick = () => { const d = draft(); d.site.blocks.push(BLOCK_LIB[x.dataset.add]()); d.dirty = true; hap.ok(); const i = d.site.blocks.length - 1; S.stack.pop(); push(() => pageBlock(i)); }));
+}
+function pageBlock(i) {
+  const d = draft(), bl = d.site.blocks[i];
+  if (!bl) return goBack();
+  const work = () => ({ ...S.biz, site: d.site });
+  const f = FIELDS[bl.type] || [['title', 'Sarlavha']], it = ITEMS[bl.type];
+  const field = ([k, label, kind], val, attr) => `<div class="fld"><label>${label}</label>${kind === 'ta' ? `<textarea ${attr} style="min-height:90px">${h(val || '')}</textarea>` : `<input ${attr} value="${h(val || '')}">`}</div>`;
+  const draw = () => {
+    screen(BLOCK_NAMES[bl.type] || 'Blok', `<h1 class="pt">${h(BLOCK_NAMES[bl.type] || 'Blok')}</h1>
+      <div class="pv one" id="pv"><div class="sc">${renderSite(work(), { preview: true, noHeader: true, only: i })}</div></div>
+      <div class="gh">Matn</div><div class="grp">${f.map((x) => field(x, bl[x[0]], `data-f="${x[0]}"`)).join('')}</div>
+      ${bl.type === 'products' ? `<div class="gf">Mahsulotlar ro'yxati «Do'kon» bo'limidan olinadi.</div>` : ''}
+      ${it ? (bl.items || []).map((item, k) => `<div class="gh">${k + 1}-element</div><div class="grp">${it.map((x) => field(x, item[x[0]], `data-k="${k}" data-ff="${x[0]}"`)).join('')}${row({ t: "Elementni o'chirish", cls: 'dan', chev: false, attrs: `data-di="${k}"` })}</div>`).join('') + `<div class="grp" style="margin-top:12px">${row({ t: "＋ Element qo'shish", id: 'ia', cls: 'lnk', chev: false })}</div>` : ''}`);
+    const pv = () => { const el = $('#pv .sc'); if (el) el.innerHTML = renderSite(work(), { preview: true, noHeader: true, only: i }); };
+    $$('[data-f]').forEach((x) => (x.oninput = () => { bl[x.dataset.f] = x.value; d.dirty = true; pv(); }));
+    $$('[data-ff]').forEach((x) => (x.oninput = () => { bl.items[+x.dataset.k][x.dataset.ff] = x.value; d.dirty = true; pv(); }));
+    $$('[data-di]').forEach((x) => (x.onclick = () => { bl.items.splice(+x.dataset.di, 1); d.dirty = true; draw(); }));
+    $('#ia') && ($('#ia').onclick = () => { bl.items = bl.items || []; bl.items.push(ITEM_NEW[bl.type]()); d.dirty = true; draw(); });
+    MB.set('Saqlash va nashr qilish', publish);
+  };
+  draw();
+}
+
+/* ---------- Kontent studiyasi ---------- */
+let studioMode = 'text';
+function tabStudio() {
+  const b = S.biz, cfg = S.cfg;
+  const seg = `<div class="seg" role="tablist">${[['text', 'Matn'], ['poster', 'Poster'], ['image', 'Rasm'], ['video', 'Video']].map(([k, t]) => `<button role="tab" aria-selected="${studioMode === k}" class="${studioMode === k ? 'on' : ''}" data-sm="${k}">${t}</button>`).join('')}</div>`;
+  if (studioMode === 'text') {
+    const srcTxt = cfg.llm ? `Server model: ${h(OLLAMA_OF[b.model] || b.model)}` : Engine.ready(b.model) ? `Qurilmadagi model: ${h(modelOf(b.model).name)}` : 'Model ulanmagan: shablon asosida tayyorlanadi';
+    screen('Studio', `<h1 class="pt">Kontent studiyasi</h1>${seg}
+      <div class="grp"><div class="fld"><label for="tp">Mavzu yoki aksiya</label><input id="tp" value="Yangi mavsum aksiyasi: 20% chegirma"></div>
+      <div class="fld"><label for="plt">Platforma</label><select id="plt"><option>Instagram</option><option>Telegram kanal</option><option>TikTok / Reels</option></select></div></div>
+      <div class="rowb" style="margin-top:12px"><button class="b sm sec" data-g="plan">7 kunlik reja</button><button class="b sm sec" data-g="post">Post</button><button class="b sm sec" data-g="reels">Reels ssenariy</button></div>
+      <div class="gf">${srcTxt}</div>
+      <div class="gh">Natija</div><div class="grp"><pre class="out" id="out" aria-live="polite">Tugmalardan birini bosing.</pre></div>
+      <div class="rowb" style="margin-top:10px"><button class="b sec" id="cp">Nusxalash</button></div>`);
+    const topic = () => $('#tp').value, plat = () => $('#plt').value, type = TYPES[b.btype]?.label || 'biznes', p0 = (b.products || [])[0]?.name || 'mahsulot';
+    const tpl = {
+      plan: () => ['Dushanba — Biz haqimizda: jamoa va qadriyatlar', `Seshanba — Aksiya: ${topic()}`, `Chorshanba — Eng mashhur mahsulot: ${p0}`, 'Payshanba — Mijoz fikri', 'Juma — Sahna ortidan (jarayon videosi)', "Shanba — Ko'p so'raladigan savollar", 'Yakshanba — Dam olish kuni posti'].join('\n'),
+      post: () => `✨ ${b.name}\n\n${topic()}!\n${(b.products || []).slice(0, 3).map((p) => `• ${p.name} — ${fmt(p.price)} so'm`).join('\n')}\n\nBuyurtma: ${b.tg_username ? '@' + b.tg_username : 'telefon orqali'}\n\n#navoiy #aksiya #uzbekistan`,
+      reels: () => `0–3 s: Kuchli kadr + matn: «${topic()}»\n3–8 s: Mahsulot yaqin plan (${p0})\n8–12 s: Mijoz reaksiyasi\n12–15 s: Chaqiruv: «Hoziroq buyurtma bering»`,
+    };
+    const ask = {
+      plan: `${type} "${b.name}" uchun ${plat()}da 7 kunlik kontent reja tuz. Har kun bitta qator. Mavzu: ${topic()}.`,
+      post: `${type} "${b.name}" uchun ${plat()}ga sotuvchi post yoz (5–7 qator, emoji bilan) va 6 ta heshteg qo'sh. Mavzu: ${topic()}.`,
+      reels: `${type} "${b.name}" uchun 15 soniyalik Reels ssenariysi yoz: soniyalar bo'yicha kadrlar va ovoz matni. Mavzu: ${topic()}.`,
+    };
+    let busy = false;
+    $$('[data-g]').forEach((x) => (x.onclick = async () => {
+      if (busy) return; const g = x.dataset.g; hap.tap();
+      busy = true; $$('[data-g]').forEach((y) => (y.disabled = true)); $('#out').textContent = '…';
+      try {
+        if (cfg.llm) { const r = await api('/ai/' + S.slug, { method: 'POST', headers: authH(S.slug), body: JSON.stringify({ prompt: ask[g] }), timeout: 60000 }); $('#out').textContent = r.text; }
+        else if (Engine.ready(b.model)) await Engine.generate([{ role: 'system', content: "Sen o'zbek tilida yozadigan SMM mutaxassisisan. Faqat o'zbek tilida (lotin) yoz." }, { role: 'user', content: ask[g] }], (t) => ($('#out').textContent = t), 500);
+        else $('#out').textContent = tpl[g]();
+        hap.ok();
+      } catch (e) { $('#out').textContent = tpl[g](); toast('Model javob bermadi, shablon ko\'rsatildi', 3500); }
+      finally { busy = false; $$('[data-g]').forEach((y) => (y.disabled = false)); }
+    }));
+    $('#cp').onclick = async () => { try { await navigator.clipboard.writeText($('#out').textContent); hap.ok(); toast('Nusxalandi'); } catch { toast("Nusxalab bo'lmadi"); } };
+  } else if (studioMode === 'poster') {
+    const t = safeTheme(b.site?.theme || TYPES.kafe.theme); loadFont(t.font);
+    screen('Studio', `<h1 class="pt">Kontent studiyasi</h1>${seg}
+      <div class="grp"><div class="fld"><label for="pt">Sarlavha</label><input id="pt" value="${h(b.name)}"></div><div class="fld"><label for="ps">Matn</label><input id="ps" value="20% chegirma — faqat shu hafta"></div></div>
+      <canvas class="pst" id="cv" width="1080" height="1080" role="img" aria-label="Brend poster"></canvas>`);
+    const poster = () => {
+      const c = $('#cv'); if (!c) return; const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 1080, 1080); g.addColorStop(0, t.primary); g.addColorStop(1, '#13213C');
+      x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+      /* 8 qirrali yulduz naqshi */
+      x.save(); x.globalAlpha = 0.1; x.strokeStyle = '#fff'; x.lineWidth = 3;
+      for (let gx = 0; gx < 1080; gx += 180) for (let gy = 0; gy < 1080; gy += 180) { x.save(); x.translate(gx + 90, gy + 90); for (const r of [0, Math.PI / 4]) { x.save(); x.rotate(r); x.strokeRect(-45, -45, 90, 90); x.restore(); } x.restore(); }
+      x.restore();
+      x.save(); x.translate(860, 220); x.fillStyle = '#F2A93B'; for (const r of [0, Math.PI / 4]) { x.save(); x.rotate(r); x.fillRect(-110, -110, 220, 220); x.restore(); }
+      x.fillStyle = '#FAF7F2'; x.beginPath(); x.arc(0, 0, 80, 0, 7); x.fill(); x.font = '90px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(TYPES[b.btype]?.emoji || '✦', 0, 6); x.restore();
+      x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+      const wrapT = (txt, y, size, lh) => { x.font = `700 ${size}px '${t.font}', serif`; let line = '', yy = y; for (const w of txt.split(' ')) { const test = line + w + ' '; if (x.measureText(test).width > 880 && line) { x.fillText(line, 90, yy); line = w + ' '; yy += lh; } else line = test; } x.fillText(line, 90, yy); return yy; };
+      const y = wrapT($('#pt').value, 560, 96, 108);
+      x.font = "600 50px Manrope, sans-serif"; x.fillStyle = 'rgba(255,255,255,.9)'; x.fillText($('#ps').value, 90, y + 96);
+      x.fillStyle = '#F2A93B'; x.fillRect(90, 890, 460, 96); x.fillStyle = '#13213C'; x.font = "800 40px Manrope, sans-serif"; x.fillText(b.tg_username ? '@' + b.tg_username : 'Buyurtma bering', 118, 952);
+    };
+    Promise.all([document.fonts.load(`700 96px '${t.font}'`), document.fonts.load('800 40px Manrope')]).catch(() => {}).then(poster);
+    $('#pt').oninput = poster; $('#ps').oninput = poster;
+    MB.set('PNG yuklab olish', async () => {
+      const url = $('#cv').toDataURL('image/png');
+      if (inTG && ver('8.0') && tg.downloadFile) { try { tg.downloadFile({ url, file_name: `${b.slug}-poster.png` }); return; } catch {} }
+      const a = document.createElement('a'); a.download = `${b.slug}-poster.png`; a.href = url; a.click();
+    });
+  } else {
+    const kind = studioMode, on = !!cfg[kind], list = MEDIA_MODELS[kind], cur = cfg[kind + '_model'];
+    screen('Studio', `<h1 class="pt">Kontent studiyasi</h1>${seg}
+      ${on ? `<div class="info">${kind === 'image' ? 'Rasm' : 'Video'} generatori ulangan${cur ? `: <b>${h(cur)}</b>` : ''}.</div>`
+        : `<div class="warn">${kind === 'image' ? 'Rasm' : 'Video'} generatori hali ulanmagan. Uni platforma administratori GPU server bilan admin panelda sozlaydi. Quyida qaysi ochiq modellar ishlatilishi ko'rsatilgan.</div>`}
+      <div class="gh">Prompt</div><div class="grp"><div class="fld"><textarea id="gp" maxlength="1500" aria-label="Prompt" style="min-height:90px">${kind === 'image' ? `${h(b.name)} uchun reklama rasmi: iliq yorug'lik, chiroyli kompozitsiya, yuqori sifat` : `${h(b.name)}: 5 soniyalik reklama roligi, kamera sekin yaqinlashadi, iliq yorug'lik`}</textarea></div></div>
+      <div style="margin-top:12px"><button class="b" id="gg" ${on ? '' : 'disabled'}>${on ? 'Yaratish' : 'GPU server kerak'}</button></div>
+      <div class="media" id="res" aria-live="polite"></div>
+      <div class="gh">Mos ochiq modellar</div><div class="grp">${list.map((m) => `<div class="it noic"><span class="tx"><b>${h(m.name)}${cur && cur === m.id ? ' <span class="bdg ok">Ulangan</span>' : ''}</b><small>${h(m.org)} · ${h(m.note)}</small></span></div>`).join('')}</div>`);
+    $('#gg').onclick = async () => {
+      const btn = $('#gg'); btn.disabled = true; btn.textContent = kind === 'video' ? 'Video yaratilmoqda… (1–2 daqiqa)' : 'Rasm yaratilmoqda…';
+      try {
+        const r = await api('/generate/' + S.slug, { method: 'POST', headers: authH(S.slug), body: JSON.stringify({ kind, prompt: $('#gp').value }), timeout: 130000 });
+        const src = r.b64 ? `data:${kind === 'image' ? 'image/png' : 'video/mp4'};base64,${r.b64}` : r.url;
+        if (!/^(data:|https:)/.test(src || '')) throw new Error('Natija manzili noto\'g\'ri');
+        $('#res').innerHTML = kind === 'image' ? `<img alt="Yaratilgan rasm" src="${h(src)}">` : `<video controls playsinline src="${h(src)}"></video>`;
+        hap.ok();
+      } catch (e) { hap.err(); toast(e.message, 4500); }
+      finally { btn.disabled = false; btn.textContent = 'Yaratish'; }
+    };
+  }
+  $$('[data-sm]').forEach((x) => (x.onclick = () => { hap.tap(); studioMode = x.dataset.sm; tabStudio(); }));
+}
+
+/* ---------- Ishga tushirish ---------- */
+(async () => {
+  try {
+    const want = params.get('b') || localStorage.getItem('rc_last');
+    if (want && /^[a-z0-9-]{2,40}$/.test(want) && (await tryOpen(want))) return;
+    if (!want && cloud.ok) { const l = await knownBiz(); if (l.length === 1 && (await tryOpen(l[0]))) return; }
+    pageLogin(want || '');
+  } catch (e) { console.error(e); pageLogin(); toast(e.message, 4000); }
+})();
+</script>
+</body>
+</html>

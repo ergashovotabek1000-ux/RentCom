@@ -1,6 +1,8 @@
 // Rentcom — API (Supabase Edge Function, Deno muhiti)
 // Yo'llar: /health, /business, /business/:slug, /auth/:slug, /log, /stats/:slug, /orders/:slug,
 //         /telegram/connect/:slug, /tg/:slug (Telegram webhook)
+// v3 yo'llari: /config, /admin/*, /keys/:slug, /v1/models, /v1/chat/completions, /chat/:slug, /ai/:slug,
+//         /generate/:slug, /pbot (platforma boti webhooki)
 // v2: ECC agentlari tekshiruvidan keyin mustahkamlandi (xavfsizlik, yashirin xatolar, baza, tezlik).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import * as zlib from "node:zlib";
@@ -17,8 +19,8 @@ const FN_BASE = `${SB_URL}/functions/v1/api`;
 // CORS: sayt boshqa domenda turgani uchun brauzer so'rovlariga ruxsat
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "content-type, x-edit-key, authorization, apikey",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+  "Access-Control-Allow-Headers": "content-type, x-edit-key, x-admin-token, authorization, apikey",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
 };
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -47,7 +49,7 @@ const FONTS = ["Playfair Display", "Lora", "Montserrat", "Nunito", "Inter"];
 const BLOCK_TYPES = ["hero", "features", "products", "about", "gallery", "reviews", "cta", "contact"];
 const BLOCK_FIELDS = ["title", "subtitle", "cta", "kicker", "text", "button", "phone", "address", "hours"];
 const ITEM_FIELDS = ["icon", "title", "text", "emoji", "caption", "name"];
-const LOG_CHANNELS = ["web", "sayt", "panel-test"];
+const LOG_CHANNELS = ["web", "sayt", "panel-test", "miniapp"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const sha256 = async (s: string) => {
@@ -209,7 +211,7 @@ function decompress(algo: string, data: Uint8Array): string {
   return b.toString("utf8");
 }
 
-const BIZ_COLS = "id, slug, name, btype, model, system_prompt, qa, site, products, tg_username, tg_token, ollama_url, edit_key_hash, created_at";
+const BIZ_COLS = "id, slug, name, btype, model, system_prompt, qa, site, products, tg_username, tg_token, ollama_url, edit_key_hash, disabled, created_at";
 // Biznesni slug bo'yicha bazadan olish
 async function getBiz(slug: string, cols = BIZ_COLS) {
   const { data, error } = await db.from("businesses").select(cols).eq("slug", slug).maybeSingle();
@@ -229,7 +231,7 @@ async function authBiz(req: Request, slug: string) {
 const publicBiz = (b: Record<string, unknown>) => ({
   slug: b.slug, name: b.name, btype: b.btype, model: b.model, system_prompt: b.system_prompt,
   qa: b.qa, site: b.site, products: b.products, tg_username: b.tg_username,
-  has_ollama: !!b.ollama_url, created_at: b.created_at,
+  has_ollama: !!b.ollama_url, disabled: !!b.disabled, created_at: b.created_at,
 });
 
 type Msg = { role: string; content: string; source?: string; ts?: number };
@@ -316,7 +318,7 @@ async function askOllama(origin: string, model: string, system: string, text: st
 // Telegram webhook: /start, /katalog, buyurtma tugmalari va erkin savollar
 async function handleTelegram(req: Request, slug: string) {
   const biz = await getBiz(slug);
-  if (!biz || !biz.tg_token) return json({ ok: true });
+  if (!biz || !biz.tg_token || biz.disabled) return json({ ok: true });
   const secret = await tgSecret(biz.tg_token, slug);
   if (req.headers.get("x-telegram-bot-api-secret-token") !== secret) return json({ ok: false }, 403);
   const upd = await readJson(req, 100_000);
@@ -384,6 +386,15 @@ async function handleTelegram(req: Request, slug: string) {
       if (answer) source = "ollama";
     } catch (e) { console.error("ollama failed", e); }
   }
+  // biznesning o'z serveri bo'lmasa — admin ulagan platforma modeli
+  if (!answer) {
+    try {
+      if ((await getSetting("llm")).value.url) {
+        const r = await llmChat([{ role: "system", content: bizSystem(biz) }, { role: "user", content: text }], ollamaName(biz.model), 320);
+        if (r.text) { answer = r.text; source = "platform"; }
+      }
+    } catch (e) { console.error("platform llm failed", e); }
+  }
   if (!answer) {
     answer = "Rahmat! Savolingizni operatorga yetkazdim, tez orada javob beramiz. Katalog uchun /katalog yozing.";
     source = "fallback";
@@ -408,13 +419,482 @@ async function handleTelegram(req: Request, slug: string) {
   return json({ ok: true });
 }
 
+// =====================================================================
+// v3: admin panel, shifrlangan sozlamalar, platforma inference serveri,
+//     model API kalitlari (OpenAI bilan mos /v1) va rasm/video generator
+// =====================================================================
+const SITE_ORIGIN = "https://rentcom-ai.vercel.app";
+const b64u = (u: Uint8Array) => Buffer.from(u).toString("base64url");
+const randToken = (bytes = 32) => b64u(crypto.getRandomValues(new Uint8Array(bytes)));
+// Vaqt bo'yicha teng solishtirish (xeshlarni solishtirishda vaqt orqali sizib chiqmasin)
+function safeEq(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let k = 0; k < a.length; k++) r |= a.charCodeAt(k) ^ b.charCodeAt(k);
+  return r === 0;
+}
+
+// ---- Parol: PBKDF2-SHA256, 150 000 marta, tasodifiy tuz bilan
+const PBKDF2_ITER = 150_000;
+async function pbkdf2(password: string, salt: Uint8Array, iter = PBKDF2_ITER) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, k, 256);
+  return new Uint8Array(bits);
+}
+async function hashPassword(password: string) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${PBKDF2_ITER}$${b64u(salt)}$${b64u(await pbkdf2(password, salt))}`;
+}
+async function checkPassword(password: string, stored: string | null) {
+  const [alg, iterS, saltS, hashS] = String(stored || "").split("$");
+  if (alg !== "pbkdf2" || !saltS || !hashS) return false;
+  const got = await pbkdf2(password, Buffer.from(saltS, "base64url"), Number(iterS) || PBKDF2_ITER);
+  return safeEq(b64u(got), hashS);
+}
+
+// ---- Maxfiy sozlamalarni shifrlash: AES-GCM, kalit service role kalitidan HKDF bilan olinadi.
+// Shifrlash kaliti kodda ham, bazada ham saqlanmaydi.
+let aesKey: CryptoKey | null = null;
+async function getAesKey() {
+  if (aesKey) return aesKey;
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), "HKDF", false, ["deriveKey"]);
+  aesKey = await crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("rentcom-settings-v1"), info: new TextEncoder().encode("settings-secret") },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"],
+  );
+  return aesKey;
+}
+async function encSecret(obj: Record<string, string>) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await getAesKey(), new TextEncoder().encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv); out.set(ct, 12);
+  return toHex(out);
+}
+async function decSecret(hex: string | null): Promise<Record<string, string>> {
+  if (!hex) return {};
+  try {
+    const raw = new Uint8Array(fromHex(hex));
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, await getAesKey(), raw.slice(12));
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch (e) {
+    console.error("settings decrypt failed", e);
+    return {};
+  }
+}
+
+// ---- Sozlamalar guruhlari: qaysi maydon oddiy, qaysi biri maxfiy
+const SETTING_GROUPS: Record<string, { fields: string[]; secrets: string[] }> = {
+  llm: { fields: ["url", "default_model"], secrets: ["key"] },        // OpenAI bilan mos inference server (Ollama /v1, vLLM, llama.cpp)
+  image: { fields: ["url", "model"], secrets: ["key"] },              // rasm generatori (OpenAI images API bilan mos)
+  video: { fields: ["url", "model"], secrets: ["key"] },              // video generatori (JSON POST)
+  platform_bot: { fields: ["username"], secrets: ["token"] },         // Mini App ochadigan platforma boti
+  landing: { fields: ["hero_title", "hero_sub", "notice"], secrets: [] }, // bosh sahifa matnlari
+};
+type Setting = { value: Record<string, string>; secret: Record<string, string> };
+const settingsCache = new Map<string, { at: number; s: Setting }>();
+async function getSetting(key: string): Promise<Setting> {
+  const c = settingsCache.get(key);
+  if (c && Date.now() - c.at < 30_000) return c.s;
+  const { data, error } = await db.from("settings").select("value, secret").eq("key", key).maybeSingle();
+  if (error) throw error;
+  const s = { value: (data?.value || {}) as Record<string, string>, secret: await decSecret(data?.secret as string | null) };
+  settingsCache.set(key, { at: Date.now(), s });
+  return s;
+}
+
+// Admin kiritgan tashqi manzil (inference / generator): faqat ochiq https host (SSRF himoyasi), yo'l saqlanadi
+function checkPublicUrl(v: unknown, label: string): string | null {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  let u: URL;
+  try { u = new URL(s); } catch { throw new Bad(`${label} manzili noto'g'ri`); }
+  if (u.search || u.hash) throw new Bad(`${label} manzilida ? yoki # bo'lmasin`);
+  let origin: string | null;
+  try { origin = checkOllamaUrl(u.origin); } catch { throw new Bad(`${label} manzili ochiq https domen bo'lishi kerak (IP, localhost va ichki tarmoq manzillari qabul qilinmaydi)`); }
+  return origin + u.pathname.replace(/\/+$/, "");
+}
+
+// ---- Platforma inference serveri (OpenAI bilan mos /chat/completions)
+async function llmChat(messages: { role: string; content: string }[], model: string, max_tokens = 400) {
+  const s = await getSetting("llm");
+  if (!s.value.url) throw new Bad("Platforma model serveri hali ulanmagan", 503);
+  const r = await fetch(`${s.value.url}/chat/completions`, {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(45_000),
+    headers: { "Content-Type": "application/json", ...(s.secret.key ? { Authorization: `Bearer ${s.secret.key}` } : {}) },
+    body: JSON.stringify({ model, messages, stream: false, temperature: 0.4, max_tokens }),
+  });
+  const body = await r.text();
+  if (!r.ok) { console.error("llm backend", r.status, body.slice(0, 300)); throw new Bad("Model serveri xato qaytardi", 502); }
+  if (body.length > 400_000) throw new Bad("Model javobi juda katta", 502);
+  const j = JSON.parse(body);
+  const text = j?.choices?.[0]?.message?.content;
+  return { text: typeof text === "string" ? text.trim().slice(0, 6000) : "", tokens: Number(j?.usage?.total_tokens) || 0 };
+}
+const ollamaName = (id: string) => MODELS[id]?.ollama || "qwen2.5:1.5b";
+const OPEN_MODELS = Object.values(MODELS).map((m) => m.ollama);
+
+function bizSystem(biz: Record<string, unknown>) {
+  const qa = ((biz.qa || []) as { q: string; a: string }[]).map((x) => `- S: ${x.q}\n  J: ${x.a}`).join("\n");
+  const pr = ((biz.products || []) as { name: string; price: number; desc?: string }[])
+    .map((p) => `- ${p.name}: ${money(p.price)}${p.desc ? " (" + p.desc + ")" : ""}`).join("\n");
+  return `${biz.system_prompt || ""}\n\nMahsulot va narxlar:\n${pr || "-"}\n\nTez-tez so'raladigan savollar:\n${qa || "-"}\n\nQoidalar: faqat yuqoridagi ma'lumotlarga tayan, bilmasang o'ylab topma va operator bilan bog'lanishni taklif qil. Qisqa javob ber (2–4 gap).`;
+}
+
+// ---- Admin sessiyasi
+async function adminSession(req: Request) {
+  const t = req.headers.get("x-admin-token") || "";
+  if (t.length < 20) throw new Bad("Admin sifatida kiring", 401);
+  const { data, error } = await db.from("admin_sessions").select("expires_at").eq("token_hash", await sha256(t)).maybeSingle();
+  if (error) throw error;
+  if (!data || new Date(data.expires_at as string).getTime() < Date.now()) throw new Bad("Sessiya tugagan, qayta kiring", 401);
+}
+async function newAdminSession() {
+  const token = randToken();
+  await db.from("admin_sessions").delete().lt("expires_at", new Date().toISOString());
+  const { error } = await db.from("admin_sessions").insert({ token_hash: await sha256(token), expires_at: new Date(Date.now() + 12 * 3600_000).toISOString() });
+  if (error) throw error;
+  return token;
+}
+function checkNewPassword(p: unknown) {
+  const s = String(p ?? "");
+  if (s.length < 10 || s.length > 200) throw new Bad("Parol kamida 10 ta belgidan iborat bo'lsin");
+  return s;
+}
+
+// ---- Model API kaliti (Authorization: Bearer rk_...)
+async function apiKeyAuth(req: Request) {
+  const m = (req.headers.get("authorization") || "").match(/^Bearer\s+(rk_[A-Za-z0-9_-]{20,80})$/);
+  if (!m) throw new Bad("API kalit kerak: Authorization: Bearer rk_...", 401);
+  const { data, error } = await db.from("api_keys").select("id, business_id, revoked, businesses(disabled)")
+    .eq("key_hash", await sha256(m[1])).maybeSingle();
+  if (error) throw error;
+  // deno-lint-ignore no-explicit-any
+  const d = data as any;
+  if (!d || d.revoked) throw new Bad("API kalit noto'g'ri yoki bekor qilingan", 401);
+  if (d.businesses?.disabled) throw new Bad("Biznes vaqtincha to'xtatilgan", 403);
+  return d as { id: string; business_id: string };
+}
+const oaiErr = (message: string, status: number) =>
+  json({ error: { message, type: status === 401 ? "invalid_request_error" : status === 429 ? "rate_limit_error" : "api_error" } }, status);
+
+// Platforma boti: /start bosilganda Mini App panelini ochadigan tugma yuboradi
+async function handlePlatformBot(req: Request) {
+  const s = await getSetting("platform_bot");
+  const token = s.secret.token;
+  if (!token) return json({ ok: true });
+  const secret = (await sha256(`pbot:${token}`)).slice(0, 48);
+  if (req.headers.get("x-telegram-bot-api-secret-token") !== secret) return json({ ok: false }, 403);
+  const upd = await readJson(req, 100_000);
+  // deno-lint-ignore no-explicit-any
+  const msg = upd.message as any;
+  if (msg?.chat?.id && typeof msg.text === "string") {
+    await tg(token, "sendMessage", {
+      chat_id: msg.chat.id,
+      text: "Rentcom'ga xush kelibsiz! Biznesingiz paneli — chatbot, sayt, Telegram do'kon va kontent fabrikasi — shu yerda ochiladi 👇",
+      reply_markup: { inline_keyboard: [[{ text: "📱 Panelni ochish", web_app: { url: `${SITE_ORIGIN}/app` } }], [{ text: "🌐 Rentcom sayti", url: SITE_ORIGIN }]] },
+    });
+  }
+  return json({ ok: true });
+}
+
+// Rasm/video generatori javobidan natijani ajratib olish (faqat https havola yoki base64)
+function pickMedia(j: Record<string, unknown>) {
+  // deno-lint-ignore no-explicit-any
+  const a = j as any;
+  const d = Array.isArray(a?.data) ? a.data[0] : a;
+  const b64 = d?.b64_json || d?.b64 || a?.b64 || a?.video_b64;
+  const url = d?.url || a?.url || a?.video_url || a?.output?.[0];
+  if (typeof b64 === "string" && b64.length > 100) return { b64: b64.slice(0, 15_000_000) };
+  if (typeof url === "string" && /^https:\/\//.test(url)) return { url: url.slice(0, 2000) };
+  return null;
+}
+
+// v3 yo'llari. null qaytsa — bu yo'l v3'ga tegishli emas.
+async function routeV3(req: Request, url: URL, route: string, a1?: string, a2?: string, a3?: string): Promise<Response | null> {
+  // Ommaviy konfiguratsiya: bosh sahifa matnlari va qaysi generatorlar ulangani (kalitlar emas!)
+  if (route === "config" && req.method === "GET") {
+    const [landing, llm, image, video, bot] = await Promise.all(["landing", "llm", "image", "video", "platform_bot"].map(getSetting));
+    return json({
+      landing: landing.value,
+      llm: !!llm.value.url, image: !!image.value.url, video: !!video.value.url,
+      image_model: image.value.model || null, video_model: video.value.model || null,
+      bot_username: bot.secret.token ? bot.value.username || null : null,
+      models: OPEN_MODELS,
+    });
+  }
+
+  // ---------- Admin ----------
+  if (route === "admin") {
+    // Bir martalik sozlash tokeni bilan birinchi parolni o'rnatish
+    if (a1 === "setup" && req.method === "POST") {
+      limit("adm-setup:" + ipOf(req), 5, 15 * 60_000);
+      const b = await readJson(req, 2000);
+      const pass = checkNewPassword(b.password);
+      const { data, error } = await db.from("admin_auth").select("setup_hash, setup_expires").eq("id", 1).maybeSingle();
+      if (error) throw error;
+      const tokHash = await sha256(String(b.token || ""));
+      if (!data?.setup_hash || !safeEq(tokHash, data.setup_hash) || new Date(data.setup_expires as string).getTime() < Date.now()) {
+        throw new Bad("Sozlash havolasi noto'g'ri yoki muddati o'tgan", 401);
+      }
+      const { error: e2 } = await db.from("admin_auth").update({ pass_hash: await hashPassword(pass), setup_hash: null, setup_expires: null, updated_at: new Date().toISOString() }).eq("id", 1);
+      if (e2) throw e2;
+      await db.from("admin_sessions").delete().gte("expires_at", "1970-01-01");
+      return json({ token: await newAdminSession() });
+    }
+    if (a1 === "login" && req.method === "POST") {
+      limit("adm-login:" + ipOf(req), 6, 15 * 60_000);
+      limit("adm-login:all", 30, 15 * 60_000);
+      const b = await readJson(req, 2000);
+      const { data, error } = await db.from("admin_auth").select("pass_hash").eq("id", 1).maybeSingle();
+      if (error) throw error;
+      if (!data?.pass_hash || !(await checkPassword(String(b.password || ""), data.pass_hash as string))) throw new Bad("Parol noto'g'ri", 401);
+      return json({ token: await newAdminSession() });
+    }
+    if (a1 === "logout" && req.method === "POST") {
+      const t = req.headers.get("x-admin-token") || "";
+      if (t) await db.from("admin_sessions").delete().eq("token_hash", await sha256(t));
+      return json({ ok: true });
+    }
+
+    await adminSession(req);
+
+    // Panel holati: sozlamalar (maxfiylari faqat "o'rnatilgan" belgisi bilan) va bizneslar
+    if (a1 === "state" && req.method === "GET") {
+      const { data: rows, error } = await db.from("settings").select("key, value, secret, updated_at");
+      if (error) throw error;
+      const settings: Record<string, unknown> = {};
+      for (const g of Object.keys(SETTING_GROUPS)) {
+        const r = (rows || []).find((x) => x.key === g);
+        const sec = await decSecret((r?.secret as string) || null);
+        settings[g] = {
+          value: r?.value || {},
+          secrets: Object.fromEntries(SETTING_GROUPS[g].secrets.map((k) => [k, sec[k] ? "•••• " + String(sec[k]).slice(-4) : null])),
+          updated_at: r?.updated_at || null,
+        };
+      }
+      const [{ data: biz, error: e1 }, { data: keys, error: e2 }] = await Promise.all([
+        db.from("businesses").select("id, slug, name, btype, tg_username, disabled, created_at").order("created_at", { ascending: false }).limit(500),
+        db.from("api_keys").select("business_id, requests, revoked"),
+      ]);
+      if (e1) throw e1;
+      if (e2) throw e2;
+      const businesses = (biz || []).map((x) => {
+        const ks = (keys || []).filter((k) => k.business_id === x.id);
+        return { slug: x.slug, name: x.name, btype: x.btype, tg_username: x.tg_username, disabled: x.disabled, created_at: x.created_at,
+          api_keys: ks.filter((k) => !k.revoked).length, api_requests: ks.reduce((s, k) => s + Number(k.requests || 0), 0) };
+      });
+      return json({ settings, businesses, models: OPEN_MODELS });
+    }
+
+    // Sozlama guruhini saqlash. Maxfiy maydon bo'sh yuborilsa — eskisi qoladi; clear=[...] bilan o'chiriladi.
+    if (a1 === "settings" && req.method === "PUT") {
+      const b = await readJson(req, 20_000);
+      const g = String(b.group || "");
+      const def = SETTING_GROUPS[g];
+      if (!def) throw new Bad("Sozlama guruhi noto'g'ri");
+      const inV = (b.value || {}) as Record<string, unknown>;
+      const inS = (b.secret || {}) as Record<string, unknown>;
+      const clear = Array.isArray(b.clear) ? b.clear.map(String) : [];
+      const value: Record<string, string> = {};
+      for (const f of def.fields) {
+        let v = str(inV[f], g === "landing" ? 400 : 300).trim();
+        if (f === "url" && v) v = checkPublicUrl(v, "Server")!;
+        if (v) value[f] = v;
+      }
+      const cur = await getSetting(g);
+      const secret: Record<string, string> = { ...cur.secret };
+      for (const f of def.secrets) {
+        const v = str(inS[f], 500).trim();
+        if (v) secret[f] = v;
+        if (clear.includes(f)) delete secret[f];
+      }
+      // Platforma boti: tokenni tekshirish, webhook va menyu tugmasini (Mini App) o'rnatish
+      if (g === "platform_bot") {
+        if (secret.token && secret.token !== cur.secret.token) {
+          if (!/^\d{5,}:[A-Za-z0-9_-]{30,}$/.test(secret.token)) throw new Bad("Bot token formati noto'g'ri");
+          const me = await tg(secret.token, "getMe", {});
+          if (!me.ok) throw new Bad("Telegram tokenni qabul qilmadi");
+          value.username = me.result.username;
+          const hook = await tg(secret.token, "setWebhook", {
+            url: `${FN_BASE}/pbot`, secret_token: (await sha256(`pbot:${secret.token}`)).slice(0, 48),
+            allowed_updates: ["message"], drop_pending_updates: true,
+          });
+          if (!hook.ok) throw new Bad("Webhook o'rnatilmadi: " + str(hook.description, 200));
+          await tg(secret.token, "setChatMenuButton", { menu_button: { type: "web_app", text: "Panel", web_app: { url: `${SITE_ORIGIN}/app` } } });
+        } else if (secret.token) {
+          value.username = cur.value.username || "";
+        }
+        if (!secret.token && cur.secret.token) await tg(cur.secret.token, "deleteWebhook", {});
+      }
+      const hasSecret = Object.keys(secret).length > 0;
+      const { error } = await db.from("settings").upsert({
+        key: g, value, secret: hasSecret ? await encSecret(secret) : null, updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+      settingsCache.delete(g);
+      return json({ ok: true });
+    }
+
+    // Biznesni to'xtatish / qayta yoqish
+    if (a1 === "business" && a2 && a3 === "toggle" && req.method === "POST") {
+      const biz = await getBiz(a2, "id, disabled");
+      if (!biz) throw new Bad("Biznes topilmadi", 404);
+      const { error } = await db.from("businesses").update({ disabled: !biz.disabled }).eq("id", biz.id);
+      if (error) throw error;
+      return json({ ok: true, disabled: !biz.disabled });
+    }
+
+    // Inference serverni sinash (kalit brauzerga chiqmaydi, faqat natija)
+    if (a1 === "test" && a2 === "llm" && req.method === "POST") {
+      const s = await getSetting("llm");
+      const r = await llmChat([{ role: "user", content: "Salom! Bir gapda o'zingni tanishtir." }], s.value.default_model || "qwen2.5:1.5b", 80);
+      return json({ ok: true, text: r.text });
+    }
+
+    if (a1 === "password" && req.method === "PUT") {
+      const b = await readJson(req, 2000);
+      const { data, error } = await db.from("admin_auth").select("pass_hash").eq("id", 1).maybeSingle();
+      if (error) throw error;
+      if (!(await checkPassword(String(b.old || ""), data?.pass_hash as string))) throw new Bad("Joriy parol noto'g'ri", 401);
+      const { error: e2 } = await db.from("admin_auth").update({ pass_hash: await hashPassword(checkNewPassword(b.new)), updated_at: new Date().toISOString() }).eq("id", 1);
+      if (e2) throw e2;
+      await db.from("admin_sessions").delete().gte("expires_at", "1970-01-01");
+      return json({ token: await newAdminSession() });
+    }
+    return json({ error: "Not found" }, 404);
+  }
+
+  // ---------- Biznes egasining API kalitlari ----------
+  if (route === "keys" && a1) {
+    const biz = await authBiz(req, a1);
+    if (req.method === "GET") {
+      const { data, error } = await db.from("api_keys").select("id, name, prefix, created_at, last_used_at, requests, tokens, revoked")
+        .eq("business_id", biz.id).order("created_at", { ascending: false });
+      if (error) throw error;
+      return json({ keys: data || [], base_url: `${FN_BASE}/v1`, models: OPEN_MODELS });
+    }
+    if (req.method === "POST") {
+      limit("keys:" + a1, 10, 60 * 60_000);
+      const b = await readJson(req, 2000);
+      const name = str(b.name, 60).trim() || "Kalit";
+      const { count, error: ce } = await db.from("api_keys").select("id", { count: "exact", head: true }).eq("business_id", biz.id).eq("revoked", false);
+      if (ce) throw ce;
+      if ((count || 0) >= 10) throw new Bad("Faol kalitlar soni 10 tadan oshmasin");
+      const key = "rk_" + randToken(24);
+      const { data, error } = await db.from("api_keys").insert({ business_id: biz.id, name, key_hash: await sha256(key), prefix: key.slice(0, 7) + "…" + key.slice(-4) })
+        .select("id").single();
+      if (error) throw error;
+      return json({ id: data.id, key });
+    }
+    if (req.method === "DELETE" && a2) {
+      const { error } = await db.from("api_keys").update({ revoked: true }).eq("id", a2).eq("business_id", biz.id);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+  }
+
+  // ---------- OpenAI bilan mos model API ----------
+  if (route === "v1") {
+    try {
+      if (a1 === "models" && req.method === "GET") {
+        return json({ object: "list", data: OPEN_MODELS.map((id) => ({ id, object: "model", owned_by: "rentcom" })) });
+      }
+      if (a1 === "chat" && a2 === "completions" && req.method === "POST") {
+        const k = await apiKeyAuth(req);
+        limit("v1:" + k.id, 60, 60_000);
+        const b = await readJson(req, 200_000);
+        const model = String(b.model || "");
+        if (!OPEN_MODELS.includes(model)) throw new Bad(`Model topilmadi. Mavjud: ${OPEN_MODELS.join(", ")}`, 404);
+        const messages = (Array.isArray(b.messages) ? b.messages : []).slice(-40)
+          .filter((m) => m && typeof m === "object")
+          .map((m) => {
+            const o = m as Record<string, unknown>;
+            return { role: ["system", "assistant"].includes(String(o.role)) ? String(o.role) : "user", content: str(o.content, 8000) };
+          }).filter((m) => m.content);
+        if (!messages.length) throw new Bad("messages bo'sh");
+        if (b.stream) throw new Bad("stream hozircha qo'llab-quvvatlanmaydi, stream:false yuboring");
+        const max = Math.min(Math.max(Number(b.max_tokens) || 512, 1), 2048);
+        const r = await llmChat(messages, model, max);
+        await db.rpc("bump_api_key", { p_id: k.id, p_tokens: r.tokens });
+        return json({
+          id: "chatcmpl-" + randToken(9), object: "chat.completion", created: Math.floor(Date.now() / 1000), model,
+          choices: [{ index: 0, message: { role: "assistant", content: r.text }, finish_reason: "stop" }],
+          usage: { total_tokens: r.tokens },
+        });
+      }
+      return oaiErr("Not found", 404);
+    } catch (e) {
+      if (e instanceof Bad) return oaiErr(e.message, e.status);
+      throw e;
+    }
+  }
+
+  // ---------- Sayt chatboti uchun server javobi (platforma modeli ulangan bo'lsa) ----------
+  if (route === "chat" && a1 && req.method === "POST") {
+    limit("chat:" + ipOf(req), 20, 60_000);
+    limit("chat-biz:" + a1, 300, 60 * 60_000);
+    const biz = await getBiz(a1);
+    if (!biz || biz.disabled) throw new Bad("Biznes topilmadi", 404);
+    const msgs = normMessages((await readJson(req, 60_000)).messages).slice(-8).map((m) => ({ role: m.role, content: m.content }));
+    if (!msgs.length) throw new Bad("messages kerak");
+    const r = await llmChat([{ role: "system", content: bizSystem(biz) }, ...msgs], ollamaName(biz.model), 320);
+    return json({ text: r.text || "...", model: ollamaName(biz.model) });
+  }
+
+  // ---------- Egasi uchun erkin AI so'rovi (kontent fabrikasi matnlari) ----------
+  if (route === "ai" && a1 && req.method === "POST") {
+    const biz = await authBiz(req, a1);
+    limit("ai:" + a1, 20, 60_000);
+    const b = await readJson(req, 30_000);
+    const prompt = str(b.prompt, 4000).trim();
+    if (!prompt) throw new Bad("prompt kerak");
+    const r = await llmChat([
+      { role: "system", content: "Sen o'zbek tilida (lotin) yozadigan SMM mutaxassisisan. Javobni faqat o'zbek tilida yoz." },
+      { role: "user", content: prompt },
+    ], ollamaName(biz.model), 600);
+    return json({ text: r.text, model: ollamaName(biz.model) });
+  }
+
+  // ---------- Kontent fabrikasi: rasm va video generatsiya (admin ulagan GPU server orqali) ----------
+  if (route === "generate" && a1 && req.method === "POST") {
+    const biz = await authBiz(req, a1);
+    if (biz.disabled) throw new Bad("Biznes vaqtincha to'xtatilgan", 403);
+    limit("gen:" + a1, 10, 10 * 60_000);
+    const b = await readJson(req, 10_000);
+    const kind = b.kind === "video" ? "video" : "image";
+    const prompt = str(b.prompt, 1500).trim();
+    if (!prompt) throw new Bad("Prompt kerak");
+    const s = await getSetting(kind);
+    if (!s.value.url) throw new Bad(kind === "image" ? "Rasm generatori hali ulanmagan (admin GPU serverni sozlashi kerak)" : "Video generatori hali ulanmagan (admin GPU serverni sozlashi kerak)", 503);
+    const payload = kind === "image"
+      ? { model: s.value.model || "flux.1-schnell", prompt, n: 1, size: "1024x1024", response_format: "b64_json" }
+      : { model: s.value.model || "wan2.1-t2v-1.3b", prompt };
+    const r = await fetch(s.value.url, {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(120_000),
+      headers: { "Content-Type": "application/json", ...(s.secret.key ? { Authorization: `Bearer ${s.secret.key}` } : {}) },
+      body: JSON.stringify(payload),
+    });
+    const text = await r.text();
+    if (!r.ok) { console.error("gen backend", kind, r.status, text.slice(0, 300)); throw new Bad("Generator server xato qaytardi", 502); }
+    if (text.length > 20_000_000) throw new Bad("Natija juda katta", 502);
+    let j: Record<string, unknown>;
+    try { j = JSON.parse(text); } catch { throw new Bad("Generator javobi JSON emas", 502); }
+    const media = pickMedia(j);
+    if (!media) throw new Bad("Generator natija qaytarmadi", 502);
+    return json({ kind, model: payload.model, ...media });
+  }
+
+  return null;
+}
+
 // ---- Asosiy marshrutlash (router)
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const url = new URL(req.url);
   const parts = url.pathname.split("/").filter(Boolean);
   const i = parts.indexOf("api");
-  const [route, a1, a2] = parts.slice(i + 1);
+  const [route, a1, a2, a3] = parts.slice(i + 1);
 
   // Telegram har doim 200 javob olishi kerak, aks holda u bir xil xabarni qayta-qayta yuboradi.
   if (route === "tg" && a1 && req.method === "POST") {
@@ -423,8 +903,17 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
   }
+  if (route === "pbot" && req.method === "POST") {
+    try { return await handlePlatformBot(req); } catch (e) {
+      console.error("platform bot webhook error", e);
+      return json({ ok: true });
+    }
+  }
 
   try {
+    const v3 = await routeV3(req, url, route, a1, a2, a3);
+    if (v3) return v3;
+
     // Server ishlayotganini tekshirish
     if (route === "health") {
       if (url.searchParams.get("bench") !== "1") return json({ ok: true });
@@ -482,8 +971,8 @@ Deno.serve(async (req) => {
       const channel = LOG_CHANNELS.includes(String(b.channel)) ? String(b.channel) : "web";
       const messages = normMessages(b.messages);
       if (!messages.length) throw new Bad("messages kerak");
-      const biz = await getBiz(String(b.slug || ""), "id");
-      if (!biz) throw new Bad("Biznes topilmadi", 404);
+      const biz = await getBiz(String(b.slug || ""), "id, disabled");
+      if (!biz || biz.disabled) throw new Bad("Biznes topilmadi", 404);
       return json(await storeConversation(biz.id, sid, channel, messages));
     }
 

@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /panel/
+Disallow: /app
+Disallow: /admin
 
 Sitemap: https://rentcom-ai.vercel.app/sitemap.xml
